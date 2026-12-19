@@ -8,6 +8,7 @@ import type {
   SortAction,
 } from '../types';
 import { isAudioFileName, readAudioMetadata } from './audioTags';
+import { enhanceTracksOnline } from './labelLookup';
 import { classifyTrack } from './matcher';
 
 export function supportsDirectoryPicker(): boolean {
@@ -83,6 +84,7 @@ export async function scanLocalDirectoryHandle(
   }
 
   await walk(rootHandle, '');
+  await enhanceTracksOnline(tracks, labels);
   return tracks;
 }
 
@@ -119,6 +121,7 @@ export async function scanLocalFileList(
     });
   }
 
+  await enhanceTracksOnline(tracks, labels);
   return tracks;
 }
 
