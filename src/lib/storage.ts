@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   },
   defaultAction: 'copy',
   includeSubfolders: true,
+  autoReverify: true,
 };
 
 export function loadSettings(): AppSettings {
