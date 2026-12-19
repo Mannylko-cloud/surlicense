@@ -18,8 +18,10 @@ import {
   RefreshCw,
   Search,
   Settings2,
+  Sparkles,
   Undo2,
   Upload,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '../components/CategoryBadge';
@@ -33,6 +35,11 @@ import {
   scanGoogleDriveFolder,
   undoGoogleDriveMove,
 } from '../lib/googleDrive';
+import {
+  buildCleanSearchQuery,
+  classifyOnlineResult,
+  lookupTrackOnline,
+} from '../lib/labelLookup';
 import {
   buildLicenseReportCsv,
   downloadOrganizedZip,
@@ -131,6 +138,7 @@ export function SorterPage({
 
   // Execution results
   const [results, setResults] = useState<OperationResultItem[]>([]);
+  const lookupAbortRef = useRef<AbortController | null>(null);
   const canUseFsPicker = supportsDirectoryPicker();
 
   useEffect(() => {
@@ -415,11 +423,129 @@ export function SorterPage({
     }
   };
 
+  // ========== ONLINE AUTO-IDENTIFY (iTunes India Label Lookup) ==========
+  const handleOnlineLookup = async (scope: 'unknown' | 'all') => {
+    const targets = tracks.filter((tr) =>
+      scope === 'unknown'
+        ? tr.confidence !== 'manual' && (tr.assignedCategory === 'unknown' || tr.confidence === 'low')
+        : tr.confidence !== 'manual'
+    );
+    if (targets.length === 0) {
+      setInfoMsg(
+        t(
+          lang,
+          'No Unknown/Low-confidence songs left to look up! Use "Verify All Online" to double-check everything.',
+          'Koi Unknown gaana nahi bacha! Sabhi gaano ko verify karne ke liye "Verify All Online" dabayein.'
+        )
+      );
+      return;
+    }
+
+    resetMessages();
+    const controller = new AbortController();
+    lookupAbortRef.current = controller;
+    setBusy(true);
+    setProgressPct(0);
+
+    let identified = 0;
+    let upgraded = 0;
+    let missed = 0;
+
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        if (controller.signal.aborted) break;
+        const tr = targets[i];
+        const query = buildCleanSearchQuery(tr.fileName, tr.metadata);
+        setProgressPct(Math.round(((i + 1) / targets.length) * 100));
+        setProgressText(
+          t(
+            lang,
+            `Online Label Lookup (${i + 1}/${targets.length}): ${query || tr.fileName}`,
+            `Asli label dhoondh rahe hain (${i + 1}/${targets.length}): ${query || tr.fileName}`
+          )
+        );
+
+        try {
+          const lookup = await lookupTrackOnline(query, controller.signal);
+          const match = classifyOnlineResult(lookup, allLabels);
+          if (lookup.found) {
+            identified++;
+            if (match.category !== 'unknown') upgraded++;
+          } else {
+            missed++;
+          }
+
+          setTracks((prev) =>
+            prev.map((item) => {
+              if (item.id !== tr.id || item.confidence === 'manual') return item;
+              // Keep high-confidence ID3/custom match if online returned unknown
+              const shouldReplace =
+                match.category !== 'unknown' || item.assignedCategory === 'unknown';
+              return {
+                ...item,
+                onlineLookup: lookup,
+                ...(shouldReplace
+                  ? {
+                      detectedCategory: match.category,
+                      assignedCategory: match.category,
+                      confidence: match.confidence,
+                      matchedBy: match.matchedBy,
+                      matchedTerm: match.matchedTerm,
+                    }
+                  : {}),
+              };
+            })
+          );
+
+          // Gentle pacing for uncached iTunes requests
+          if (lookup.source !== 'cache' && i + 1 < targets.length) {
+            await new Promise((res) => setTimeout(res, 180));
+          }
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') break;
+          missed++;
+        }
+      }
+
+      setInfoMsg(
+        controller.signal.aborted
+          ? t(
+              lang,
+              `Lookup cancelled. Identified ${identified} tracks (${upgraded} matched to labels).`,
+              `Lookup rok diya gaya. ${identified} tracks mile (${upgraded} labels match hue).`
+            )
+          : t(
+              lang,
+              `Online Lookup complete! Found labels for ${identified}/${targets.length} songs (${upgraded} classified, ${missed} not found).`,
+              `Online Lookup poora hua! ${identified}/${targets.length} gaano ka asli record label mila (${upgraded} classify hue, ${missed} nahi mile).`
+            )
+      );
+    } finally {
+      lookupAbortRef.current = null;
+      setBusy(false);
+      setProgressText('');
+      setProgressPct(null);
+    }
+  };
+
   // ========== RE-MATCH & OVERRIDE ==========
   const handleRematchAll = () => {
     setTracks((prev) =>
       prev.map((tr) => {
         if (tr.confidence === 'manual') return tr;
+        if (tr.onlineLookup?.found) {
+          const om = classifyOnlineResult(tr.onlineLookup, allLabels);
+          if (om.category !== 'unknown') {
+            return {
+              ...tr,
+              detectedCategory: om.category,
+              assignedCategory: om.category,
+              confidence: om.confidence,
+              matchedBy: om.matchedBy,
+              matchedTerm: om.matchedTerm,
+            };
+          }
+        }
         const m = classifyTrack(tr.fileName, tr.relativePath, tr.metadata, allLabels);
         return {
           ...tr,
@@ -990,9 +1116,20 @@ export function SorterPage({
       {/* Progress / Status Messages */}
       {busy && (
         <div className="glass-card rounded-2xl border-indigo-500/40 p-4">
-          <div className="flex items-center gap-3 text-xs font-semibold text-indigo-200">
-            <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />
-            <span className="truncate">{progressText || t(lang, 'Working...', 'Kaam chal raha hai...')}</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3 text-xs font-semibold text-indigo-200">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-300" />
+              <span className="truncate">{progressText || t(lang, 'Working...', 'Kaam chal raha hai...')}</span>
+            </div>
+            {lookupAbortRef.current && (
+              <button
+                onClick={() => lookupAbortRef.current?.abort()}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/25"
+              >
+                <X className="h-3 w-3" />
+                {t(lang, 'Stop', 'Rokein')}
+              </button>
+            )}
           </div>
           {progressPct !== null && (
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
@@ -1100,6 +1237,26 @@ export function SorterPage({
 
             <div className="flex flex-wrap gap-2">
               <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('unknown')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                title="Look up real record labels online for Unknown songs via iTunes India (Free)"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t(lang, `Auto-ID Unknown (${counts.unknown})`, `Unknown Dhoondhein (${counts.unknown})`)}
+              </button>
+
+              <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('all')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
+                title="Double-check ALL tracks against Apple/iTunes India copyright records"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {t(lang, 'Verify All Online', 'Sabhi Online Verify')}
+              </button>
+
+              <button
                 onClick={handleRematchAll}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
               >
@@ -1202,6 +1359,11 @@ export function SorterPage({
                         )}
                         {!tr.metadata.publisher && tr.metadata.copyright && (
                           <span className="text-amber-300/90">• {tr.metadata.copyright}</span>
+                        )}
+                        {tr.onlineLookup?.copyright && (
+                          <span className="text-emerald-300 font-medium">
+                            • Online: {tr.onlineLookup.copyright}
+                          </span>
                         )}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">

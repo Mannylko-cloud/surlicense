@@ -19,6 +19,7 @@ export interface LabelEntry {
   notesEn: string;
   notesHi: string;
   source: 'builtin' | 'custom';
+  region?: string;
   verifiedYear?: string;
 }
 
@@ -30,6 +31,20 @@ export interface AudioMetadata {
   copyright?: string;
   comment?: string;
   year?: string;
+}
+
+export interface OnlineLookupResult {
+  query: string;
+  found: boolean;
+  trackName?: string;
+  artistName?: string;
+  albumName?: string;
+  copyright?: string;
+  releaseYear?: string;
+  artworkUrl?: string;
+  storeUrl?: string;
+  source: 'itunes-in' | 'cache';
+  checkedAt: string;
 }
 
 export interface ScannedTrack {
@@ -45,6 +60,7 @@ export interface ScannedTrack {
   confidence: MatchConfidence;
   matchedBy: string;
   matchedTerm?: string;
+  onlineLookup?: OnlineLookupResult;
   selected: boolean;
   // Runtime references for actual operations (not persisted)
   file?: File;
@@ -70,7 +86,6 @@ export interface OperationResultItem {
   action: SortAction | 'zip' | 'demo';
   status: 'success' | 'error' | 'skipped';
   message: string;
-  // Undo metadata
   sourceParentId?: string;
   targetParentId?: string;
   driveFileId?: string;

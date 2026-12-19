@@ -124,24 +124,24 @@ export function DashboardPage({
         <div className="glass-card rounded-2xl p-4">
           <div className="text-xs font-medium text-sky-300">PPL Entries</div>
           <div className="mt-1.5 text-2xl font-extrabold text-white">{pplCount}</div>
-          <div className="mt-1 text-[11px] text-slate-400">T-Series, Sony, UMG, WMG...</div>
+          <div className="mt-1 text-[11px] text-slate-400">T-Series, Sony, Ishtar, UMG...</div>
         </div>
         <div className="glass-card rounded-2xl p-4">
           <div className="text-xs font-medium text-emerald-300">
-            {t(lang, 'Custom Rules', 'Aapke Custom Rules')}
+            {t(lang, 'Live Song Lookup', 'Live Label Lookup')}
           </div>
-          <div className="mt-1.5 text-2xl font-extrabold text-white">{customCount}</div>
+          <div className="mt-1.5 text-2xl font-extrabold text-white">FREE</div>
           <div className="mt-1 text-[11px] text-slate-400">
-            {t(lang, 'CSV / JSON importable', 'CSV / JSON upload karein')}
+            {t(lang, 'iTunes India label finder', 'Har Indian gaane ka label')}
           </div>
         </div>
         <div className="glass-card rounded-2xl p-4">
           <div className="text-xs font-medium text-indigo-300">
-            {t(lang, 'Songs Scanned', 'Total Scanned Songs')}
+            {t(lang, 'Total DB Rules', 'Total DB Rules')}
           </div>
-          <div className="mt-1.5 text-2xl font-extrabold text-white">{totalSorted}</div>
+          <div className="mt-1.5 text-2xl font-extrabold text-white">{labels.length}</div>
           <div className="mt-1 text-[11px] text-slate-400">
-            {history.length} {t(lang, 'scan sessions', 'scan sessions')}
+            {customCount} custom • {totalSorted} scanned
           </div>
         </div>
       </section>

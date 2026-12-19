@@ -1,8 +1,12 @@
 import {
   Download,
+  ExternalLink,
   FileSpreadsheet,
+  Globe,
+  Loader2,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -10,13 +14,14 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { t } from '../i18n';
+import { classifyOnlineResult, cleanCopyrightText, lookupTrackOnline } from '../lib/labelLookup';
 import {
   downloadTextFile,
   exportLabelsToCsv,
   getSampleCsvTemplate,
   importLabelsFromText,
 } from '../lib/storage';
-import type { LabelEntry, Language, LicenseCategory } from '../types';
+import type { LabelEntry, Language, LicenseCategory, OnlineLookupResult } from '../types';
 
 interface Props {
   lang: Language;
@@ -47,7 +52,45 @@ export function DatabasePage({
   const [newAliases, setNewAliases] = useState('');
   const [newNotes, setNewNotes] = useState('');
 
+  // Live online song checker state
+  const [liveQuery, setLiveQuery] = useState('');
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [liveError, setLiveError] = useState('');
+  const [liveResult, setLiveResult] = useState<{
+    lookup: OnlineLookupResult;
+    category: LicenseCategory;
+    confidence: string;
+    matchedBy: string;
+  } | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLiveCheck = async (e?: React.FormEvent, preset?: string) => {
+    e?.preventDefault();
+    const q = (preset ?? liveQuery).trim();
+    if (!q) return;
+    if (preset) setLiveQuery(preset);
+    setLiveError('');
+    setLiveBusy(true);
+    try {
+      const lookup = await lookupTrackOnline(q);
+      const match = classifyOnlineResult(lookup, allLabels);
+      setLiveResult({
+        lookup,
+        category: match.category,
+        confidence: match.confidence,
+        matchedBy: match.matchedBy,
+      });
+    } catch (err) {
+      setLiveError(
+        err instanceof Error
+          ? err.message
+          : t(lang, 'Could not fetch online label. Check internet.', 'Online label check nahi ho paya — internet check karein.')
+      );
+    } finally {
+      setLiveBusy(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -196,6 +239,156 @@ export function DatabasePage({
           </button>
         </div>
       )}
+
+      {/* Live Indian Song License Checker */}
+      <section className="glass-card rounded-2xl border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-[#121826] to-[#0F172A] p-4 md:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white">
+                {t(lang, 'Live Song License Checker (Any Indian Song)', 'Live Song Licence Checker (Koi bhi Indian Gaana)')}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {t(
+                  lang,
+                  'Finds the real Record Label (℗) via Apple Music / iTunes India — free, works for Hindi, Punjabi, Haryanvi, Bhojpuri, South, Marathi, Bengali & English!',
+                  'Apple/iTunes India se asli Record Label (℗) dhoondhta hai — Hindi, Punjabi, Haryanvi, Bhojpuri, South, Marathi, Bengali, Retro aur English sabhi ke liye!'
+                )}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+            <Globe className="h-3 w-3" />
+            {t(lang, 'FREE • LIVE', 'FREE • LIVE')}
+          </span>
+        </div>
+
+        <form onSubmit={handleLiveCheck} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            type="text"
+            value={liveQuery}
+            onChange={(e) => setLiveQuery(e.target.value)}
+            placeholder={t(
+              lang,
+              'Type song & singer (e.g., Dilbar, Tauba Tauba, Chaiyya Chaiyya, Naatu Naatu, Lolly Pop Lageli)...',
+              'Gaana aur singer ka naam likhein (jaise Dilbar, Tauba Tauba, Chaiyya Chaiyya, Naatu Naatu, 295)...'
+            )}
+            className="flex-1 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={liveBusy || !liveQuery.trim()}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
+          >
+            {liveBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+            {t(lang, 'Check License', 'Licence Check Karein')}
+          </button>
+        </form>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-slate-500">{t(lang, 'Quick try:', 'Try karein:')}</span>
+          {['Dilbar Neha Kakkar', 'Tauba Tauba', 'Chaiyya Chaiyya', 'Naatu Naatu', 'Apna Bana Le', 'Lolly Pop Lageli'].map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => handleLiveCheck(undefined, sample)}
+              className="rounded-lg border border-slate-700/70 bg-slate-900/70 px-2 py-0.5 text-slate-300 transition hover:border-emerald-500/40 hover:text-white"
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
+
+        {liveError && (
+          <div className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+            {liveError}
+          </div>
+        )}
+
+        {liveResult && (
+          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-slate-700/70 bg-slate-950/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              {liveResult.lookup.artworkUrl && (
+                <img
+                  src={liveResult.lookup.artworkUrl}
+                  alt=""
+                  className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-slate-700"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="truncate text-sm font-bold text-white">
+                    {liveResult.lookup.found
+                      ? liveResult.lookup.trackName
+                      : t(lang, 'Track not found', 'Gaana nahi mila')}
+                  </span>
+                  <CategoryBadge category={liveResult.category} lang={lang} full />
+                  {liveResult.lookup.source === 'cache' && (
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-slate-400">
+                      Cached
+                    </span>
+                  )}
+                </div>
+                {liveResult.lookup.found && (
+                  <>
+                    <div className="mt-0.5 truncate text-xs text-slate-300">
+                      {liveResult.lookup.artistName}
+                      {liveResult.lookup.albumName ? ` • ${liveResult.lookup.albumName}` : ''}
+                      {liveResult.lookup.releaseYear ? ` (${liveResult.lookup.releaseYear})` : ''}
+                    </div>
+                    <div className="mt-1 text-xs font-semibold text-amber-300">
+                      {liveResult.lookup.copyright || t(lang, 'No copyright label listed', 'Label info missing')}
+                    </div>
+                  </>
+                )}
+                <div className="mt-1 text-[11px] text-slate-400">{liveResult.matchedBy}</div>
+              </div>
+            </div>
+
+            {liveResult.lookup.found && (
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {liveResult.lookup.copyright && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const lbl = cleanCopyrightText(liveResult.lookup.copyright).replace(/^\d{4}\s+/, '').trim();
+                      setNewName(lbl || liveResult.lookup.trackName || liveQuery);
+                      setNewAliases(lbl.toLowerCase());
+                      setNewCat(liveResult.category);
+                      setNewType('label');
+                      setNewNotes(`From Live Lookup: ${liveResult.lookup.copyright}`);
+                      setShowAdd(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-200 hover:bg-indigo-500/25"
+                  >
+                    <Plus className="h-3 w-3" />
+                    {t(lang, 'Save Label Rule', 'Rule Save')}
+                  </button>
+                )}
+                <a
+                  href={`https://www.pplindia.org/songs`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/20"
+                >
+                  PPL <ExternalLink className="h-3 w-3" />
+                </a>
+                <a
+                  href="https://www.novex.in"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
+                >
+                  Novex <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Search & Filters */}
       <div className="glass-card space-y-3 rounded-2xl p-4">
@@ -361,6 +554,11 @@ export function DatabasePage({
                     <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
                       {item.type}
                     </span>
+                    {item.region && (
+                      <span className="rounded bg-slate-800/60 px-1.5 py-0.5 text-[10px] font-medium text-sky-300/90">
+                        {item.region}
+                      </span>
+                    )}
                     {item.source === 'custom' && (
                       <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
                         Custom

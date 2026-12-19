@@ -203,7 +203,7 @@ export async function executeLocalSort(
 
 export function buildLicenseReportCsv(tracks: ScannedTrack[], folderNames: FolderNames): string {
   const esc = (s: string) => `"${(s || '').replace(/"/g, '""')}"`;
-  const rows = ['File Name,Target Folder,License Category,Confidence,Title,Artist,Album,Publisher/Copyright,Matched Reason,Original Path'];
+  const rows = ['File Name,Target Folder,License Category,Confidence,Title,Artist,Album,Publisher/Copyright,Online Official Label,Matched Reason,Original Path'];
   for (const t of tracks) {
     rows.push(
       [
@@ -211,10 +211,11 @@ export function buildLicenseReportCsv(tracks: ScannedTrack[], folderNames: Folde
         esc(folderNames[t.assignedCategory]),
         esc(t.assignedCategory.toUpperCase()),
         esc(t.confidence),
-        esc(t.metadata.title || ''),
-        esc(t.metadata.artist || ''),
-        esc(t.metadata.album || ''),
+        esc(t.metadata.title || t.onlineLookup?.trackName || ''),
+        esc(t.metadata.artist || t.onlineLookup?.artistName || ''),
+        esc(t.metadata.album || t.onlineLookup?.albumName || ''),
         esc([t.metadata.publisher, t.metadata.copyright].filter(Boolean).join(' | ')),
+        esc(t.onlineLookup?.copyright || ''),
         esc(t.matchedBy),
         esc(t.relativePath),
       ].join(',')
