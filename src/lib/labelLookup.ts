@@ -59,44 +59,84 @@ const JUNK_WORDS = [
   'club edit',
   'extended mix',
   'radio edit',
+  'dj edit',
   'dj mix',
   'dj remix',
+  'remix version',
+  'remixed',
+  're-mix',
+  're mix',
   'remix',
   'reprise',
+  'party mix',
+  'trap mix',
+  'bass mix',
+  'lofi mix',
+  'lofi version',
+  'slowed reverb',
   'lofi',
   'lo-fi',
   'slowed',
   'reverb',
   'bass boosted',
+  'bass boost',
+  'mashup',
+  'nonstop',
+  'non stop',
+  'version',
+  'edit',
+  'mix',
 ];
+
+function cleanQueryPart(raw: string): string {
+  let s = raw
+    .replace(/\.[^.]+$/, '')
+    .replace(/^\s*\d{1,3}[\s._\-)]+/, '')
+    .replace(/\.(com|in|net|org|co|cc|me|to|info|pw|io)\b/gi, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*(?:kbps|mix|remix|edit|pagal|dj|official|audio|video|from|ver|slowed|lofi|bass|rip|mp3|club)[^)]*\)/gi, ' ')
+    .replace(/[_\-]+/g, ' ');
+
+  for (const junk of JUNK_WORDS) {
+    const re = new RegExp(`\\b${junk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+    s = s.replace(re, ' ');
+  }
+
+  return s.replace(/[()[\]{}]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 export function buildCleanSearchQuery(fileName: string, metadata?: AudioMetadata): string {
   // Prefer ID3 title + artist when clean and meaningful
-  const cleanPart = (raw: string): string => {
-    let s = raw
-      .replace(/\.[^.]+$/, '') // strip extension
-      .replace(/^\s*\d{1,3}[\s._\-)]+/, '') // strip leading track number "01 - "
-      .replace(/\.(com|in|net|org|co|cc|me|to|info|pw|io)\b/gi, ' ')
-      .replace(/\[[^\]]*\]/g, ' ') // strip [320kbps], [PagalWorld], etc.
-      .replace(/\([^)]*(?:kbps|mix|remix|edit|pagal|dj|official|audio|video|from|ver|slowed|lofi|bass|rip|mp3|club)[^)]*\)/gi, ' ')
-      .replace(/[_\-]+/g, ' ');
-
-    for (const junk of JUNK_WORDS) {
-      const re = new RegExp(`\\b${junk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
-      s = s.replace(re, ' ');
-    }
-
-    return s.replace(/[()[\]{}]+/g, ' ').replace(/\s+/g, ' ').trim();
-  };
-
   if (metadata?.title && !/^track[\s_\-]*\d+/i.test(metadata.title)) {
-    const title = cleanPart(metadata.title);
-    const artist = metadata.artist ? cleanPart(metadata.artist.split(/[,&;/]/)[0]) : '';
+    const title = cleanQueryPart(metadata.title);
+    const artist = metadata.artist ? cleanQueryPart(metadata.artist.split(/[,&;/]/)[0]) : '';
     const q = [title, artist].filter(Boolean).join(' ').trim();
     if (q.length >= 2) return q.slice(0, 90);
   }
 
-  return cleanPart(fileName).slice(0, 90);
+  return cleanQueryPart(fileName).slice(0, 90);
+}
+
+/**
+ * Returns up to 3 cleaned query candidates (title only, title + artist, filename).
+ * Remix / DJ mix tags are removed so the original track can be found on iTunes India.
+ */
+export function buildSearchQueries(fileName: string, metadata?: AudioMetadata): string[] {
+  const queries: string[] = [];
+  const add = (q: string) => {
+    const clean = q.trim().slice(0, 90);
+    if (clean.length >= 2 && !queries.some((x) => x.toLowerCase() === clean.toLowerCase())) {
+      queries.push(clean);
+    }
+  };
+
+  const title =
+    metadata?.title && !/^track[\s_\-]*\d+/i.test(metadata.title)
+      ? cleanQueryPart(metadata.title)
+      : cleanQueryPart(fileName);
+  add(title);
+  add(buildCleanSearchQuery(fileName, metadata));
+  return queries;
 }
 
 function loadCache(): Record<string, OnlineLookupResult> {
@@ -138,6 +178,46 @@ export function cleanCopyrightText(raw?: string): string {
 }
 
 /**
+ * Picks the iTunes result that best matches the cleaned song name instead of
+ * blindly taking the first result. Avoids wrong copyright labels for remixes.
+ */
+function pickBestResult(
+  query: string,
+  results: Array<{
+    trackName?: string;
+    artistName?: string;
+    collectionName?: string;
+    collectionId?: number;
+    releaseDate?: string;
+    artworkUrl100?: string;
+    trackViewUrl?: string;
+  }>
+) {
+  if (results.length === 0) return undefined;
+  const words = query
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter((w) => w.length >= 3);
+  if (words.length === 0) return results[0];
+
+  let best = results[0];
+  let bestScore = -1;
+  for (const r of results) {
+    if (!r.collectionId) continue;
+    const text = `${r.trackName || ''} ${r.artistName || ''} ${r.collectionName || ''}`.toLowerCase();
+    const hits = words.filter((w) => text.includes(w)).length;
+    const score = hits + (r.trackName && text.startsWith(query.toLowerCase()) ? 0.5 : 0);
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  // Require at least half of the meaningful words to match. Reject random results.
+  return bestScore >= Math.max(1, Math.ceil(words.length * 0.5)) ? best : undefined;
+}
+
+/**
  * Queries Apple's official public iTunes India Search & Lookup API (free, CORS-enabled, no key).
  * Returns the exact official Record Label copyright line (e.g., "℗ 2024 Saregama India Ltd",
  * "℗ 2018 Super Cassettes Industries Private Limited", "℗ 2023 Zee Music Company").
@@ -165,7 +245,7 @@ export async function lookupTrackOnline(
 
   const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
     cleanQuery
-  )}&country=in&entity=song&limit=3`;
+  )}&country=in&entity=song&limit=8`;
 
   const searchRes = await fetch(searchUrl, { signal });
   if (!searchRes.ok) {
@@ -183,7 +263,7 @@ export async function lookupTrackOnline(
     }>;
   };
 
-  const best = searchJson.results?.[0];
+  const best = pickBestResult(cleanQuery, searchJson.results || []);
   if (!best || !best.collectionId) {
     const miss: OnlineLookupResult = {
       query: cleanQuery,
@@ -268,8 +348,8 @@ export function classifyOnlineResult(
   }
 
   return {
-    category: 'unknown',
+    category: 'verify',
     confidence: 'low',
-    matchedBy: `Found "${lookup.trackName}" but copyright label missing`,
+    matchedBy: `Found "${lookup.trackName}" but copyright label missing — verify manually`,
   };
 }
