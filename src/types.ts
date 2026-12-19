@@ -41,7 +41,7 @@ export interface OnlineLookupResult {
   releaseYear?: string;
   artworkUrl?: string;
   storeUrl?: string;
-  source: 'itunes-in' | 'cache';
+  source: 'itunes-in' | 'cache' | 'offline-library';
   checkedAt: string;
 }
 

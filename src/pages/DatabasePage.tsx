@@ -15,6 +15,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { t } from '../i18n';
 import { classifyOnlineResult, cleanCopyrightText, lookupTrackOnline } from '../lib/labelLookup';
+import { OFFLINE_LIBRARY_COUNT, OFFLINE_LIBRARY_YEAR_RANGE } from '../data/offlineLibrary';
 import {
   downloadTextFile,
   exportLabelsToCsv,
@@ -254,16 +255,21 @@ export function DatabasePage({
               <p className="text-[11px] text-slate-400">
                 {t(
                   lang,
-                  'Finds the real Record Label (℗) via Apple Music / iTunes India — free, works for Hindi, Punjabi, Haryanvi, Bhojpuri, South, Marathi, Bengali & English!',
-                  'Apple/iTunes India se asli Record Label (℗) dhoondhta hai — Hindi, Punjabi, Haryanvi, Bhojpuri, South, Marathi, Bengali, Retro aur English sabhi ke liye!'
+                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) + Apple Music / iTunes India lookup — works offline for library songs and online for any song!`,
+                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} gaane, ${OFFLINE_LIBRARY_YEAR_RANGE}) + Apple/iTunes India lookup — library ke gaane offline aur baaki sab online verify hote hain!`
                 )}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-            <Globe className="h-3 w-3" />
-            {t(lang, 'FREE • LIVE', 'FREE • LIVE')}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300">
+              {t(lang, `OFFLINE ${OFFLINE_LIBRARY_COUNT} SONGS`, `OFFLINE ${OFFLINE_LIBRARY_COUNT} GAANE`)}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+              <Globe className="h-3 w-3" />
+              {t(lang, 'FREE • LIVE', 'FREE • LIVE')}
+            </span>
+          </div>
         </div>
 
         <form onSubmit={handleLiveCheck} className="flex flex-col gap-2 sm:flex-row">

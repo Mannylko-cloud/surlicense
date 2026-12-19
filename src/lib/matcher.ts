@@ -4,6 +4,7 @@ import type {
   LicenseCategory,
   MatchConfidence,
 } from '../types';
+import { matchOfflineLibrary } from '../data/offlineLibrary';
 
 export interface MatchResult {
   category: LicenseCategory;
@@ -165,6 +166,19 @@ export function classifyTrack(
         };
       }
     }
+  }
+
+  // Layer 4b: Bundled Offline Song Library (1960s–2026 songs for offline verification)
+  const offlineMatch = matchOfflineLibrary(titleNorm, songNorm, fullNorm);
+  if (offlineMatch) {
+    return {
+      category: offlineMatch.category,
+      confidence: offlineMatch.category === 'verify' ? 'medium' : offlineMatch.exact ? 'high' : 'medium',
+      matchedBy: offlineMatch.ambiguous
+        ? `Offline Song Library → "${offlineMatch.entry.title}" has multiple versions — verify exact file`
+        : `Offline Song Library → ${offlineMatch.entry.title}${offlineMatch.entry.year ? ` (${offlineMatch.entry.year})` : ''} · ${offlineMatch.label}`,
+      matchedTerm: offlineMatch.entry.title,
+    };
   }
 
   // Layer 5: Built-in Label names in filename / album / comment / folder path

@@ -1,4 +1,5 @@
 import type { AudioMetadata, LabelEntry, OnlineLookupResult, ScannedTrack } from '../types';
+import { lookupOfflineLibrary } from '../data/offlineLibrary';
 import { classifyTrack, type MatchResult } from './matcher';
 
 const CACHE_KEY = 'surlicense_online_cache_v1';
@@ -245,12 +246,27 @@ export async function lookupTrackOnline(
     return { ...cache[cacheKey], source: 'cache' };
   }
 
+  // Bundled offline song library: works without internet and as a network fallback.
+  const offlineResult = lookupOfflineLibrary(cleanQuery);
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (isOffline) {
+    if (offlineResult) return offlineResult;
+    throw new Error('Internet nahi hai aur ye gaana offline library me nahi mila. Online verify karein.');
+  }
+
   const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
     cleanQuery
   )}&country=in&entity=song&limit=8`;
 
-  const searchRes = await fetch(searchUrl, { signal });
+  let searchRes: Response;
+  try {
+    searchRes = await fetch(searchUrl, { signal });
+  } catch (err) {
+    if (offlineResult) return offlineResult;
+    throw err;
+  }
   if (!searchRes.ok) {
+    if (offlineResult) return offlineResult;
     throw new Error(`Lookup HTTP ${searchRes.status}`);
   }
   const searchJson = (await searchRes.json()) as {
@@ -267,6 +283,7 @@ export async function lookupTrackOnline(
 
   const best = pickBestResult(cleanQuery, searchJson.results || []);
   if (!best || !best.collectionId) {
+    if (offlineResult) return offlineResult;
     const miss: OnlineLookupResult = {
       query: cleanQuery,
       found: false,
@@ -280,7 +297,14 @@ export async function lookupTrackOnline(
 
   // Fetch exact album copyright (contains the authoritative Record Label!)
   const lookupUrl = `https://itunes.apple.com/lookup?id=${best.collectionId}&country=in`;
-  const lookupRes = await fetch(lookupUrl, { signal });
+  let lookupRes: Response;
+  try {
+    lookupRes = await fetch(lookupUrl, { signal });
+  } catch (err) {
+    if (offlineResult) return offlineResult;
+    throw err;
+  }
+  if (!lookupRes.ok && offlineResult) return offlineResult;
   let copyright: string | undefined;
   if (lookupRes.ok) {
     const lookupJson = (await lookupRes.json()) as {
@@ -334,9 +358,10 @@ export function classifyOnlineResult(
 
   const match = classifyTrack(lookup.trackName || lookup.query, '', meta, labels);
   if (match.category !== 'unknown') {
+    const sourceLabel = lookup.source === 'offline-library' ? 'Offline Library' : 'Online Label';
     return {
       ...match,
-      matchedBy: `Online Label (${copyrightClean || lookup.albumName || 'iTunes IN'}) → ${match.matchedBy.replace(/^(ID3 Publisher\/Copyright|Song DB|Label in File\/Tag|Metadata\/Name|Custom Rule.*?)\s*→?\s*/, '')}`,
+      matchedBy: `${sourceLabel} (${copyrightClean || lookup.albumName || 'iTunes IN'}) → ${match.matchedBy.replace(/^(ID3 Publisher\/Copyright|Song DB|Label in File\/Tag|Metadata\/Name|Offline Song Library|Custom Rule.*?)\s*→?\s*/, '')}`,
     };
   }
 
