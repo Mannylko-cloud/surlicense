@@ -1,4 +1,4 @@
-import type { AudioMetadata, LabelEntry, OnlineLookupResult } from '../types';
+import type { AudioMetadata, LabelEntry, OnlineLookupResult, ScannedTrack } from '../types';
 import { classifyTrack, type MatchResult } from './matcher';
 
 const CACHE_KEY = 'surlicense_online_cache_v1';
@@ -352,4 +352,51 @@ export function classifyOnlineResult(
     confidence: 'low',
     matchedBy: `Found "${lookup.trackName}" but copyright label missing — verify manually`,
   };
+}
+
+/**
+ * Automatically verifies weak/Unknown tracks by song name on iTunes India.
+ * Used right after a folder or Drive scan so remixes and lesser-known songs
+ * get their real record label without an extra click.
+ */
+export async function enhanceTracksOnline(
+  tracks: ScannedTrack[],
+  labels: LabelEntry[],
+  signal?: AbortSignal,
+  onProgress?: (done: number, total: number, fileName: string) => void
+): Promise<void> {
+  const targets = tracks.filter(
+    (tr) =>
+      tr.confidence !== 'manual' &&
+      (tr.assignedCategory === 'unknown' || tr.confidence === 'low')
+  );
+  for (let i = 0; i < targets.length; i++) {
+    if (signal?.aborted) break;
+    const tr = targets[i];
+    onProgress?.(i + 1, targets.length, tr.fileName);
+    try {
+      const queries = buildSearchQueries(tr.fileName, tr.metadata);
+      if (queries.length === 0) queries.push(tr.fileName);
+      let lookup = await lookupTrackOnline(queries[0], signal);
+      for (let qi = 1; qi < queries.length && !lookup.found; qi++) {
+        lookup = await lookupTrackOnline(queries[qi], signal);
+      }
+      const match = classifyOnlineResult(lookup, labels);
+      tr.onlineLookup = lookup;
+      const shouldReplace = match.category !== 'unknown' || tr.assignedCategory === 'unknown';
+      if (shouldReplace) {
+        tr.detectedCategory = match.category;
+        tr.assignedCategory = match.category;
+        tr.confidence = match.confidence;
+        tr.matchedBy = match.matchedBy;
+        tr.matchedTerm = match.matchedTerm;
+      }
+      // Gentle pacing for uncached iTunes requests
+      if (lookup.source !== 'cache' && i + 1 < targets.length) {
+        await new Promise((res) => setTimeout(res, 120));
+      }
+    } catch {
+      // Offline or lookup error: keep the offline classification.
+    }
+  }
 }
