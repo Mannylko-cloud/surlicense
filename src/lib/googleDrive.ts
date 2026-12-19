@@ -10,6 +10,7 @@ import type {
   UndoRecord,
 } from '../types';
 import { isAudioFileName } from './audioTags';
+import { enhanceTracksOnline } from './labelLookup';
 import { classifyTrack } from './matcher';
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -181,6 +182,7 @@ export async function scanGoogleDriveFolder(
   }
 
   await walk(folderId, folderName);
+  await enhanceTracksOnline(tracks, labels);
   return tracks;
 }
 
