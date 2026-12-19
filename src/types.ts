@@ -7,7 +7,6 @@ export type NavTab = 'dashboard' | 'guide' | 'database' | 'sorter';
 export type MatchConfidence = 'high' | 'medium' | 'low' | 'manual';
 
 export type SorterMode = 'demo' | 'local' | 'gdrive';
-
 export type SortAction = 'copy' | 'move';
 
 export interface LabelEntry {
@@ -22,7 +21,6 @@ export interface LabelEntry {
   region?: string;
   verifiedYear?: string;
 }
-
 export interface AudioMetadata {
   title?: string;
   artist?: string;
@@ -125,4 +123,5 @@ export interface AppSettings {
   folderNames: FolderNames;
   defaultAction: SortAction;
   includeSubfolders: boolean;
+  autoReverify: boolean;
 }
