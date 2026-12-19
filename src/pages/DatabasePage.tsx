@@ -1,0 +1,420 @@
+import {
+  Download,
+  FileSpreadsheet,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { CategoryBadge } from '../components/CategoryBadge';
+import { t } from '../i18n';
+import {
+  downloadTextFile,
+  exportLabelsToCsv,
+  getSampleCsvTemplate,
+  importLabelsFromText,
+} from '../lib/storage';
+import type { LabelEntry, Language, LicenseCategory } from '../types';
+
+interface Props {
+  lang: Language;
+  allLabels: LabelEntry[];
+  customLabels: LabelEntry[];
+  onAddCustomLabel: (entry: LabelEntry) => void;
+  onImportCustomLabels: (entries: LabelEntry[]) => void;
+  onDeleteCustomLabel: (id: string) => void;
+}
+
+export function DatabasePage({
+  lang,
+  allLabels,
+  customLabels,
+  onAddCustomLabel,
+  onImportCustomLabels,
+  onDeleteCustomLabel,
+}: Props) {
+  const [query, setQuery] = useState('');
+  const [catFilter, setCatFilter] = useState<'all' | LicenseCategory>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'builtin' | 'custom'>('all');
+  const [showAdd, setShowAdd] = useState(false);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [newName, setNewName] = useState('');
+  const [newCat, setNewCat] = useState<LicenseCategory>('novex');
+  const [newType, setNewType] = useState<LabelEntry['type']>('label');
+  const [newAliases, setNewAliases] = useState('');
+  const [newNotes, setNewNotes] = useState('');
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return allLabels.filter((item) => {
+      if (catFilter !== 'all' && item.category !== catFilter) return false;
+      if (sourceFilter !== 'all' && item.source !== sourceFilter) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.aliases.some((a) => a.toLowerCase().includes(q)) ||
+        item.notesEn.toLowerCase().includes(q)
+      );
+    });
+  }, [allLabels, query, catFilter, sourceFilter]);
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const aliases = newAliases
+      .split(/[,;|]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    onAddCustomLabel({
+      id: `custom-${Date.now()}`,
+      name: newName.trim(),
+      category: newCat,
+      aliases: aliases.length > 0 ? aliases : [newName.trim().toLowerCase()],
+      type: newType,
+      notesEn: newNotes.trim() || 'Added custom rule',
+      notesHi: newNotes.trim() || 'Custom rule add kiya gaya',
+      source: 'custom',
+    });
+    setNewName('');
+    setNewAliases('');
+    setNewNotes('');
+    setShowAdd(false);
+    setNotice({
+      type: 'ok',
+      text: t(lang, 'Custom rule saved! Drive Sorter will use it first.', 'Custom rule save ho gaya! Sorter ab isse sabse pehle check karega.'),
+    });
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const { entries, error } = importLabelsFromText(text, file.name);
+    if (error) {
+      setNotice({ type: 'err', text: error });
+    } else if (entries.length === 0) {
+      setNotice({
+        type: 'err',
+        text: t(lang, 'No valid rows found in file.', 'File me koi valid entry nahi mili.'),
+      });
+    } else {
+      onImportCustomLabels(entries);
+      setNotice({
+        type: 'ok',
+        text: t(
+          lang,
+          `Imported ${entries.length} custom entries from ${file.name}!`,
+          `${file.name} se ${entries.length} custom entries successfully add ho gayi!`
+        ),
+      });
+    }
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-white md:text-3xl">
+            {t(lang, 'Label & Song Database', 'Music Labels & Song Database')}
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            {t(
+              lang,
+              'Search built-in Novex/PPL labels or upload your own CSV/JSON list for automatic sorting.',
+              'Built-in Novex/PPL labels search karein ya apni latest CSV/JSON list upload karein.'
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setShowAdd(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400"
+          >
+            <Plus className="h-4 w-4" />
+            {t(lang, 'Add Rule', 'Rule Jodein')}
+          </button>
+
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+          >
+            <Upload className="h-4 w-4" />
+            {t(lang, 'Import CSV/JSON', 'CSV/JSON Upload')}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.json,text/csv,application/json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+
+          <button
+            onClick={() =>
+              downloadTextFile('surlicense_template.csv', getSampleCsvTemplate(), 'text/csv')
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-300" />
+            {t(lang, 'CSV Template', 'CSV Template')}
+          </button>
+
+          <button
+            onClick={() =>
+              downloadTextFile(
+                `surlicense_labels_${new Date().toISOString().slice(0, 10)}.csv`,
+                exportLabelsToCsv(allLabels),
+                'text/csv'
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          >
+            <Download className="h-4 w-4" />
+            {t(lang, 'Export', 'Export')}
+          </button>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium ${
+            notice.type === 'ok'
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+              : 'border-rose-500/30 bg-rose-500/10 text-rose-200'
+          }`}
+        >
+          <span>{notice.text}</span>
+          <button onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Search & Filters */}
+      <div className="glass-card space-y-3 rounded-2xl p-4">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t(
+              lang,
+              'Search label, song, or alias (e.g., Saregama, T-Series, YRF, Kesariya)...',
+              'Label, gaana ya keyword search karein (jaise Saregama, T-Series, YRF, Tips)...'
+            )}
+            className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(['all', 'novex', 'ppl', 'verify', 'royalty_free', 'unknown'] as const).map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setCatFilter(cat)}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                  catFilter === cat
+                    ? 'border-indigo-500/60 bg-indigo-500/20 text-white'
+                    : 'border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {cat === 'all'
+                  ? t(lang, 'All', 'Sabhi')
+                  : cat === 'royalty_free'
+                    ? 'Royalty-Free'
+                    : cat.charAt(0).toUpperCase() + cat.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs">
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value as 'all' | 'builtin' | 'custom')}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 focus:outline-none"
+            >
+              <option value="all">{t(lang, `All (${allLabels.length})`, `Sabhi (${allLabels.length})`)}</option>
+              <option value="builtin">{t(lang, 'Built-in', 'Built-in DB')}</option>
+              <option value="custom">{t(lang, `Custom (${customLabels.length})`, `Custom (${customLabels.length})`)}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Add Custom Rule Modal */}
+      {showAdd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleAdd}
+            className="glass-card relative w-full max-w-md space-y-4 rounded-2xl p-6"
+          >
+            <button
+              type="button"
+              onClick={() => setShowAdd(false)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <h2 className="text-lg font-bold text-white">
+              {t(lang, 'Add Custom Label / Song Rule', 'Naya Custom Rule Jodein')}
+            </h2>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                {t(lang, 'Label / Song / Artist Name *', 'Label / Gaana / Artist Naam *')}
+              </label>
+              <input
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g., Punjabi Hits Music"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  {t(lang, 'License Folder', 'Licence Folder')}
+                </label>
+                <select
+                  value={newCat}
+                  onChange={(e) => setNewCat(e.target.value as LicenseCategory)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                >
+                  <option value="novex">Novex</option>
+                  <option value="ppl">PPL India</option>
+                  <option value="verify">Both / Verify</option>
+                  <option value="royalty_free">Royalty-Free</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                  {t(lang, 'Rule Type', 'Type')}
+                </label>
+                <select
+                  value={newType}
+                  onChange={(e) => setNewType(e.target.value as LabelEntry['type'])}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                >
+                  <option value="label">Label</option>
+                  <option value="song">Song</option>
+                  <option value="artist">Artist</option>
+                  <option value="keyword">Keyword</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                {t(lang, 'Matching Keywords / Aliases (comma separated)', 'Matching Keywords (comma se alag karein)')}
+              </label>
+              <input
+                value={newAliases}
+                onChange={(e) => setNewAliases(e.target.value)}
+                placeholder="e.g., phl, punjabi hits, phl records"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                {t(lang, 'Notes (optional)', 'Notes (optional)')}
+              </label>
+              <input
+                value={newNotes}
+                onChange={(e) => setNewNotes(e.target.value)}
+                placeholder={t(lang, 'Verified on portal date...', 'Portal verification note...')}
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-indigo-500 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+            >
+              {t(lang, 'Save Rule', 'Rule Save Karein')}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Results List */}
+      <div className="grid gap-3 md:grid-cols-2">
+        {filtered.map((item) => (
+          <div key={item.id} className="glass-card flex flex-col justify-between rounded-2xl p-4">
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold text-white">{item.name}</h3>
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
+                      {item.type}
+                    </span>
+                    {item.source === 'custom' && (
+                      <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                        Custom
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <CategoryBadge category={item.category} lang={lang} />
+                  {item.source === 'custom' && (
+                    <button
+                      onClick={() => onDeleteCustomLabel(item.id)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                      title="Delete custom rule"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {t(lang, item.notesEn, item.notesHi)}
+              </p>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1">
+              {item.aliases.slice(0, 6).map((a) => (
+                <span
+                  key={a}
+                  className="rounded-md border border-slate-700/70 bg-slate-900/70 px-1.5 py-0.5 text-[10px] text-slate-400"
+                >
+                  {a}
+                </span>
+              ))}
+              {item.aliases.length > 6 && (
+                <span className="px-1.5 py-0.5 text-[10px] text-slate-500">
+                  +{item.aliases.length - 6} more
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="glass-card rounded-2xl p-10 text-center text-sm text-slate-400">
+          {t(
+            lang,
+            'No matching labels or songs found. Add a custom rule or import a CSV!',
+            'Koi label ya gaana nahi mila. Naya custom rule add karein ya CSV import karein!'
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
