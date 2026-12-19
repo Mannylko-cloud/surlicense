@@ -221,10 +221,12 @@ function pickBestResult(
  * Queries Apple's official public iTunes India Search & Lookup API (free, CORS-enabled, no key).
  * Returns the exact official Record Label copyright line (e.g., "℗ 2024 Saregama India Ltd",
  * "℗ 2018 Super Cassettes Industries Private Limited", "℗ 2023 Zee Music Company").
+ * Pass forceRefresh = true to skip the saved cache and fetch a fresh result.
  */
 export async function lookupTrackOnline(
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  forceRefresh = false
 ): Promise<OnlineLookupResult> {
   const cleanQuery = query.trim();
   const cacheKey = cleanQuery.toLowerCase();
@@ -239,7 +241,7 @@ export async function lookupTrackOnline(
   }
 
   const cache = loadCache();
-  if (cache[cacheKey]) {
+  if (!forceRefresh && cache[cacheKey]) {
     return { ...cache[cacheKey], source: 'cache' };
   }
 
