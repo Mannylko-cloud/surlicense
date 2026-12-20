@@ -13,6 +13,7 @@ import {
   saveUndoRecords,
 } from './lib/storage';
 import { DashboardPage } from './pages/DashboardPage';
+import { AnalysePage } from './pages/AnalysePage';
 import { DatabasePage } from './pages/DatabasePage';
 import { GuidePage } from './pages/GuidePage';
 import { SorterPage } from './pages/SorterPage';
@@ -179,6 +180,10 @@ export function App() {
           onImportCustomLabels={handleImportCustomLabels}
           onDeleteCustomLabel={handleDeleteCustomLabel}
         />
+      )}
+
+      {activeTab === 'analyse' && (
+        <AnalysePage lang={settings.language} allLabels={allLabels} />
       )}
 
       {activeTab === 'sorter' && (
