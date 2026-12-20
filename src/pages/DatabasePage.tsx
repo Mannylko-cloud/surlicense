@@ -255,8 +255,8 @@ export function DatabasePage({
               <p className="text-[11px] text-slate-400">
                 {t(
                   lang,
-                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) + Apple Music / iTunes India lookup — works offline for library songs and online for any song!`,
-                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} gaane, ${OFFLINE_LIBRARY_YEAR_RANGE}) + Apple/iTunes India lookup — library ke gaane offline aur baaki sab online verify hote hain!`
+                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Punjabi, Marathi, Bhojpuri, Telugu, Tamil & Kannada party/wedding dance hits + Apple Music / iTunes India lookup!`,
+                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} gaane, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Punjabi, Marathi, Bhojpuri, Telugu, Tamil aur Kannada ke party/wedding dance hits + Apple/iTunes India lookup!`
                 )}
               </p>
             </div>

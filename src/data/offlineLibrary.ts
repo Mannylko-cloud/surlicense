@@ -1,6 +1,8 @@
 import type { LicenseCategory, OnlineLookupResult } from '../types';
 import { OFFLINE_LIBRARY_RAW_1 } from './offlineLibraryData1';
 import { OFFLINE_LIBRARY_RAW_2 } from './offlineLibraryData2';
+import { OFFLINE_LIBRARY_RAW_3 } from './offlineLibraryData3';
+import { OFFLINE_LIBRARY_RAW_4 } from './offlineLibraryData4';
 
 export interface OfflineLibSong {
   title: string;
@@ -41,9 +43,9 @@ function parseRaw(raw: string): OfflineLibSong[] {
   return out;
 }
 
-/** Curated offline song library covering popular Indian songs from the 1960s to 2026. */
+/** Curated offline song library: popular Indian songs from the 1960s to 2026 + regional party/wedding dance hits. */
 export const OFFLINE_LIBRARY_SONGS: OfflineLibSong[] = parseRaw(
-  `${OFFLINE_LIBRARY_RAW_1}\n${OFFLINE_LIBRARY_RAW_2}`
+  `${OFFLINE_LIBRARY_RAW_1}\n${OFFLINE_LIBRARY_RAW_2}\n${OFFLINE_LIBRARY_RAW_3}\n${OFFLINE_LIBRARY_RAW_4}`
 );
 
 export const OFFLINE_LIBRARY_COUNT = OFFLINE_LIBRARY_SONGS.length;
