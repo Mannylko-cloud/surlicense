@@ -9,12 +9,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fix
         run: |
-          sed -i "s/const SONG_INDEX: IndexedSong = OFFLINE_LIBRARY_SONGS.map/const SONG_INDEX: IndexedSong[] = OFFLINE_LIBRARY_SONGS.map/" src/data/offlineLibrary.ts
-          sed -i 's/}).nailer((s) => s.compactTitle.length >= 5);/}).filter((s) => s.compactTitle.length >= 5);/' src/data/offlineLibrary.ts
           python3 - <<'PY'
           p='src/data/offlineLibrary.ts'
           s=open(p).read()
-          s=s.replace('℘','℘'.replace('℘','') or '℘')
+          s=s.replace('const SONG_INDEX: IndexedSong = OFFLINE_LIBRARY_SONGS.map', 'const SONG_INDEX: IndexedSong[] = OFFLINE_LIBRARY_SONGS.map')
+          s=s.replace('}).nailer((s) => s.compactTitle.length >= 5);', '}).filter((s) => s.compactTitle.length >= 5);')
+          s=s.replace('\u2118', '\u2117')
           open(p,'w').write(s)
           PY
       - name: Commit
