@@ -44,7 +44,12 @@ function containsStrong(haystackNorm: string, term: string, minCompactLen: numbe
   if (containsTerm(haystackNorm, term)) return true;
   const cTerm = compact(term);
   if (cTerm.length < minCompactLen) return false;
-  return compact(haystackNorm).includes(cTerm);
+  // Match only at the start of a word so glued names like "SaregamaMusic" work
+  // without false hits such as "Speed Records" matching "D Records".
+  return haystackNorm
+    .trim()
+    .split(/\s+/)
+    .some((word) => compact(word).startsWith(cTerm));
 }
 
 function buildSearchTerms(entry: LabelEntry): string[] {
