@@ -5,6 +5,7 @@ import {
   FolderSync,
   Globe,
   Home,
+  ScanLine,
   ShieldCheck,
   WifiOff,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ const NAV_ITEMS: Array<{
   { id: 'sorter', icon: FolderSync, labelEn: 'Drive Sorter', labelHi: 'Sorter' },
   { id: 'guide', icon: BookOpen, labelEn: 'License Guide', labelHi: 'Guide' },
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
+  { id: 'analyse', icon: ScanLine, labelEn: 'Analyse', labelHi: 'Analyse' },
 ];
 
 export function Layout({
@@ -180,7 +182,7 @@ export function Layout({
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/90 bg-[#0E1321]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
