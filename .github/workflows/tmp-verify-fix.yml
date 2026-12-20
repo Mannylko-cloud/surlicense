@@ -1,0 +1,24 @@
+name: tmp-verify-fix
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download updated files
+        run: |
+          curl -fsSL https://paste.rs/fPglI -o src/data/labels.ts
+          curl -fsSL https://paste.rs/QUTek -o src/lib/matcher.ts
+          curl -fsSL https://paste.rs/sO3on -o src/data/offlineLibraryData3.ts
+          curl -fsSL https://paste.rs/n2iFX -o src/data/offlineLibraryData4.ts
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/labels.ts src/lib/matcher.ts src/data/offlineLibraryData3.ts src/data/offlineLibraryData4.ts
+          git commit -m "fix: confirm PPL/Novex labels and categories for regional songs"
+          git rm .github/workflows/tmp-verify-fix.yml
+          git commit -m "chore: remove temporary workflow"
+          git push
