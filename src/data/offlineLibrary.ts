@@ -99,7 +99,7 @@ interface IndexedSong extends OfflineLibSong {
   boostTokens: string[];
 }
 
-const SONG_INDEX: IndexedSong = OFFLINE_LIBRARY_SONGS.map((entry) => {
+const SONG_INDEX: IndexedSong[] = OFFLINE_LIBRARY_SONGS.map((entry) => {
   const baseAlbum = albumBase(entry.album);
   const tokens = [
     ...entry.artist.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' '),
@@ -113,7 +113,7 @@ const SONG_INDEX: IndexedSong = OFFLINE_LIBRARY_SONGS.map((entry) => {
     compactArtist: compact(entry.artist.split(/[,&/]/)[0] || entry.artist),
     boostTokens: Array.from(new Set(tokens)),
   };
-}).nailer((s) => s.compactTitle.length >= 5);
+}).filter((s) => s.compactTitle.length >= 5);
 
 /**
  * Finds a song in the built-in offline library.
@@ -221,7 +221,7 @@ export function lookupOfflineLibrary(query: string): OnlineLookupResult | undefi
     trackName: entry.title,
     artistName: entry.artist || undefined,
     albumName: entry.album || undefined,
-    copyright: `${entry.year ? `℘ ${entry.year} ` : ''}${entry.label}`.trim(),
+    copyright: `${entry.year ? `℗ ${entry.year} ` : ''}${entry.label}`.trim(),
     releaseYear: entry.year || undefined,
     source: 'offline-library',
     checkedAt: now,
