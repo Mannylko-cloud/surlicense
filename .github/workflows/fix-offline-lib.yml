@@ -1,0 +1,26 @@
+name: Fix offline library corruptions
+on: workflow_dispatch
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix
+        run: |
+          sed -i "s/const SONG_INDEX: IndexedSong = OFFLINE_LIBRARY_SONGS.map/const SONG_INDEX: IndexedSong[] = OFFLINE_LIBRARY_SONGS.map/" src/data/offlineLibrary.ts
+          sed -i 's/}).nailer((s) => s.compactTitle.length >= 5);/}).filter((s) => s.compactTitle.length >= 5);/' src/data/offlineLibrary.ts
+          python3 - <<'PY'
+          p='src/data/offlineLibrary.ts'
+          s=open(p).read()
+          s=s.replace('℘','℘'.replace('℘','') or '℘')
+          open(p,'w').write(s)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "fix-bot"
+          git config user.email "fix-bot@example.com"
+          git add src/data/offlineLibrary.ts
+          git commit -m "fix: correct offlineLibrary.ts corruptions" || echo "no changes"
+          git push
