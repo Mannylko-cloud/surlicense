@@ -2,8 +2,11 @@ import type { AudioMetadata, LabelEntry, OnlineLookupResult, ScannedTrack } from
 import { lookupOfflineLibrary } from '../data/offlineLibrary';
 import { classifyTrack, type MatchResult } from './matcher';
 
-const CACHE_KEY = 'surlicense_online_cache_v1';
+const CACHE_KEY = 'surlicense_online_cache_v2';
+const LEGACY_CACHE_KEY = 'surlicense_online_cache_v1';
 const MAX_CACHE_ENTRIES = 600;
+// Cache is only a fallback for offline / failed requests. Online lookups always fetch fresh data.
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Clean messy Indian DJ / MP3 download filenames before querying Apple Music / iTunes India
 const JUNK_WORDS = [
@@ -142,10 +145,22 @@ export function buildSearchQueries(fileName: string, metadata?: AudioMetadata): 
 
 function loadCache(): Record<string, OnlineLookupResult> {
   try {
+    // Drop the old cache that could show stale results without expiry.
+    localStorage.removeItem(LEGACY_CACHE_KEY);
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const fresh: Record<string, OnlineLookupResult> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      const entry = value as OnlineLookupResult;
+      const checkedAt = Date.parse(entry?.checkedAt || '');
+      if (Number.isFinite(checkedAt) && now - checkedAt <= CACHE_TTL_MS) {
+        fresh[key] = entry;
+      }
+    }
+    return fresh;
   } catch {
     return {};
   }
@@ -241,16 +256,16 @@ export async function lookupTrackOnline(
     };
   }
 
+  void forceRefresh; // Online lookups always fetch fresh iTunes data now.
   const cache = loadCache();
-  if (!forceRefresh && cache[cacheKey]) {
-    return { ...cache[cacheKey], source: 'cache' };
-  }
+  const cachedResult = cache[cacheKey];
 
   // Bundled offline song library: works without internet and as a network fallback.
   const offlineResult = lookupOfflineLibrary(cleanQuery);
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (isOffline) {
     if (offlineResult) return offlineResult;
+    if (cachedResult) return { ...cachedResult, source: 'cache' };
     throw new Error('Internet nahi hai aur ye gaana offline library me nahi mila. Online verify karein.');
   }
 
@@ -263,10 +278,12 @@ export async function lookupTrackOnline(
     searchRes = await fetch(searchUrl, { signal });
   } catch (err) {
     if (offlineResult) return offlineResult;
+    if (cachedResult) return { ...cachedResult, source: 'cache' };
     throw err;
   }
   if (!searchRes.ok) {
     if (offlineResult) return offlineResult;
+    if (cachedResult) return { ...cachedResult, source: 'cache' };
     throw new Error(`Lookup HTTP ${searchRes.status}`);
   }
   const searchJson = (await searchRes.json()) as {
@@ -302,9 +319,13 @@ export async function lookupTrackOnline(
     lookupRes = await fetch(lookupUrl, { signal });
   } catch (err) {
     if (offlineResult) return offlineResult;
+    if (cachedResult) return { ...cachedResult, source: 'cache' };
     throw err;
   }
-  if (!lookupRes.ok && offlineResult) return offlineResult;
+  if (!lookupRes.ok) {
+    if (offlineResult) return offlineResult;
+    if (cachedResult) return { ...cachedResult, source: 'cache' };
+  }
   let copyright: string | undefined;
   if (lookupRes.ok) {
     const lookupJson = (await lookupRes.json()) as {
