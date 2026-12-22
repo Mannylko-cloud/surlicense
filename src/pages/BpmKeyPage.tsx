@@ -1,0 +1,645 @@
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FolderOpen,
+  Loader2,
+  Music,
+  Pause,
+  Pencil,
+  Play,
+  RefreshCw,
+  Upload,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { t } from '../i18n';
+import {
+  analyzeAudioFile,
+  buildRenamedFileName,
+  renameLocalFile,
+  type AnalysisConfidence,
+  type AudioAnalysisResult,
+} from '../lib/audioAnalysis';
+import { isAudioFileName } from '../lib/audioTags';
+import { pickLocalDirectory, supportsDirectoryPicker } from '../lib/localDrive';
+import type { Language } from '../types';
+
+interface BpmTrack {
+  id: string;
+  fileName: string;
+  file: File;
+  fileHandle?: FileSystemFileHandle;
+  dirHandle?: FileSystemDirectoryHandle;
+  status: 'queued' | 'analyzing' | 'done' | 'error';
+  result?: AudioAnalysisResult;
+  error?: string;
+  renamed?: boolean;
+}
+
+interface Props {
+  lang: Language;
+}
+
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+const CONF_COLOR: Record<AnalysisConfidence, string> = {
+  high: 'text-emerald-300',
+  medium: 'text-amber-300',
+  low: 'text-slate-400',
+};
+
+async function collectAudioFiles(root: FileSystemDirectoryHandle): Promise<BpmTrack[]> {
+  const out: BpmTrack[] = [];
+  let counter = 0;
+
+  async function walk(dir: FileSystemDirectoryHandle, depth: number) {
+    const iter = (
+      dir as unknown as {
+        values: () => AsyncIterable<FileSystemFileHandle | FileSystemDirectoryHandle>;
+      }
+    ).values();
+    for await (const handle of iter) {
+      if (out.length >= 300) return;
+      if (handle.name.startsWith('.')) continue;
+      if (handle.kind === 'directory') {
+        if (depth < 3) await walk(handle as FileSystemDirectoryHandle, depth + 1);
+      } else {
+        const fh = handle as FileSystemFileHandle;
+        if (!isAudioFileName(fh.name)) continue;
+        try {
+          const file = await fh.getFile();
+          counter++;
+          out.push({
+            id: `folder-${counter}-${fh.name}`,
+            fileName: fh.name,
+            file,
+            fileHandle: fh,
+            dirHandle: dir,
+            status: 'queued',
+          });
+        } catch {
+          // Skip unreadable files.
+        }
+      }
+    }
+  }
+
+  await walk(root, 0);
+  return out;
+}
+
+export function BpmKeyPage({ lang }: Props) {
+  const [tracks, setTracks] = useState<BpmTrack[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number; current: string } | null>(null);
+  const [folderName, setFolderName] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [renaming, setRenaming] = useState(false);
+
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const urlRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const idCounter = useRef(0);
+
+  const pickerSupported = supportsDirectoryPicker();
+
+  useEffect(() => {
+    return () => {
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    };
+  }, []);
+
+  const stopPlayback = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
+    }
+    setActiveId(null);
+    setPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+  };
+
+  const analyzeList = async (list: BpmTrack[]) => {
+    if (list.length === 0) return;
+    setAnalyzing(true);
+    setInfoMsg('');
+    setErrorMsg('');
+    let errors = 0;
+    for (let i = 0; i < list.length; i++) {
+      const tr = list[i];
+      setProgress({ done: i, total: list.length, current: tr.fileName });
+      setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'analyzing' } : x)));
+      await new Promise((r) => setTimeout(r, 20));
+      try {
+        const result = await analyzeAudioFile(tr.file);
+        setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'done', result } : x)));
+      } catch (err) {
+        errors++;
+        setTracks((prev) =>
+          prev.map((x) =>
+            x.id === tr.id
+              ? { ...x, status: 'error', error: err instanceof Error ? err.message : 'Analysis failed' }
+              : x
+          )
+        );
+      }
+      setProgress({ done: i + 1, total: list.length, current: tr.fileName });
+    }
+    setAnalyzing(false);
+    setProgress(null);
+    if (errors > 0) {
+      setErrorMsg(
+        t(
+          lang,
+          `${errors} file(s) could not be analysed. Other results are ready.`,
+          `${errors} file analyse nahi ho payi. Baaki results ready hain.`
+        )
+      );
+    }
+  };
+
+  const handlePickFolder = async () => {
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!pickerSupported) {
+      setErrorMsg(
+        t(
+          lang,
+          'This browser cannot rename files in a folder. Use Chrome or Edge on desktop for folder rename.',
+          'Ye browser original folder me rename nahi kar sakta. Folder rename ke liye desktop Chrome ya Edge use karein.'
+        )
+      );
+      return;
+    }
+    try {
+      const dir = await pickLocalDirectory();
+      if (!dir) return;
+      stopPlayback();
+      setInfoMsg(t(lang, 'Reading folder...', 'Folder padha ja raha hai...'));
+      const found = await collectAudioFiles(dir);
+      setFolderName(dir.name);
+      if (found.length === 0) {
+        setTracks([]);
+        setInfoMsg('');
+        setErrorMsg(
+          t(
+            lang,
+            'No audio files found in this folder.',
+            'Is folder me koi audio file nahi mili.'
+          )
+        );
+        return;
+      }
+      setTracks(found);
+      setInfoMsg('');
+      await analyzeList(found);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      setInfoMsg('');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not open the folder.');
+    }
+  };
+
+  const addFiles = async (files: File[]) => {
+    const audioFiles = files.filter((f) => isAudioFileName(f.name, f.type));
+    if (audioFiles.length === 0) {
+      setErrorMsg(t(lang, 'No audio files selected.', 'Koi audio file select nahi hui.'));
+      return;
+    }
+    stopPlayback();
+    setErrorMsg('');
+    setInfoMsg('');
+    setFolderName('');
+    const fresh: BpmTrack[] = audioFiles.map((file) => {
+      idCounter.current++;
+      return {
+        id: `file-${idCounter.current}-${file.name}`,
+        fileName: file.name,
+        file,
+        status: 'queued',
+      };
+    });
+    setTracks(fresh);
+    await analyzeList(fresh);
+  };
+
+  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const list = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    void addFiles(list);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const list = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+    if (list.length > 0) void addFiles(list);
+  };
+
+  const handleReanalyze = async () => {
+    const fresh: BpmTrack[] = tracks.map((x) => ({
+      ...x,
+      status: 'queued',
+      result: undefined,
+      error: undefined,
+      renamed: false,
+    }));
+    setTracks(fresh);
+    await analyzeList(fresh);
+  };
+
+  const togglePlay = async (track: BpmTrack) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (activeId === track.id) {
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch {
+          setErrorMsg(t(lang, 'Could not play this file.', 'Ye file play nahi ho payi.'));
+        }
+      } else {
+        audio.pause();
+      }
+      return;
+    }
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    const url = URL.createObjectURL(track.file);
+    urlRef.current = url;
+    audio.src = url;
+    setActiveId(track.id);
+    setCurrentTime(0);
+    setDuration(track.result?.durationSeconds || 0);
+    try {
+      await audio.play();
+    } catch {
+      setErrorMsg(t(lang, 'Could not play this file.', 'Ye file play nahi ho payi.'));
+    }
+  };
+
+  const seek = (value: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = value;
+    setCurrentTime(value);
+  };
+
+  const renameTracks = async (list: BpmTrack[]) => {
+    const eligible = list.filter((x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed);
+    if (eligible.length === 0) return;
+    const ok = window.confirm(
+      t(
+        lang,
+        `Rename ${eligible.length} file(s) in the original folder with BPM and key?\nOld file names will be replaced.`,
+        `Original folder me ${eligible.length} file ka naam BPM aur Key ke saath badal dein?\nPurane naam hat jayenge.`
+      )
+    );
+    if (!ok) return;
+    setRenaming(true);
+    setErrorMsg('');
+    setInfoMsg('');
+    let success = 0;
+    let failed = 0;
+    for (let i = 0; i < eligible.length; i++) {
+      const tr = eligible[i];
+      setInfoMsg(
+        t(
+          lang,
+          `Renaming ${i + 1}/${eligible.length}: ${tr.fileName}`,
+          `Rename ho raha hai ${i + 1}/${eligible.length}: ${tr.fileName}`
+        )
+      );
+      try {
+        if (!tr.dirHandle || !tr.fileHandle || !tr.result) continue;
+        const newName = buildRenamedFileName(tr.fileName, tr.result.bpm, tr.result.keyShort);
+        if (newName === tr.fileName) {
+          setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+          success++;
+          continue;
+        }
+        const newHandle = await renameLocalFile(tr.dirHandle, tr.fileHandle, newName);
+        setTracks((prev) =>
+          prev.map((x) =>
+            x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
+          )
+        );
+        success++;
+      } catch {
+        failed++;
+      }
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    setRenaming(false);
+    setInfoMsg('');
+    if (failed > 0) {
+      setErrorMsg(
+        t(
+          lang,
+          `${success} file(s) renamed, ${failed} failed. Check folder write permission.`,
+          `${success} file rename hui, ${failed} fail hui. Folder write permission check karein.`
+        )
+      );
+    } else {
+      setInfoMsg(
+        t(
+          lang,
+          `${success} file(s) renamed in the original folder with BPM & key.`,
+          `${success} file ka naam original folder me BPM & key ke saath badal gaya.`
+        )
+      );
+    }
+  };
+
+  const activeTrack = activeId ? tracks.find((x) => x.id === activeId) : undefined;
+  const renameableCount = tracks.filter(
+    (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed
+  ).length;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Music className="h-6 w-6 text-indigo-300" />
+        <h1 className="text-xl font-extrabold text-white md:text-2xl">
+          {t(lang, 'BPM & Key Analyser', 'BPM & Key Analyser')}
+        </h1>
+      </div>
+      <p className="text-sm text-slate-400">
+        {t(
+          lang,
+          'Add your songs to detect BPM and musical key. Play any track, and rename files in the original folder with BPM and key.',
+          'Apne gaane daalein aur BPM aur key check karein. Track play karein, aur original folder me file ka naam BPM aur key ke saath rename karein.'
+        )}
+      </p>
+
+      {/* Controls */}
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleDrop}
+        className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 p-4"
+      >
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={handlePickFolder}
+            disabled={analyzing || renaming}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
+          >
+            <FolderOpen className="h-4 w-4" />
+            {t(lang, 'Choose Folder (rename enabled)', 'Folder chuno (rename ke saath)')}
+          </button>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={analyzing || renaming}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+          >
+            <Upload className="h-4 w-4" />
+            {t(lang, 'Choose Song Files', 'Song files chuno')}
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus"
+            className="hidden"
+            onChange={handleFileInput}
+          />
+          {tracks.length > 0 && (
+            <button
+              onClick={() => void handleReanalyze()}
+              disabled={analyzing || renaming}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            >
+              <RefreshCw className="h-4 w-4" />
+              {t(lang, 'Analyse Again', 'Dobara analyse')}
+            </button>
+          )}
+          {renameableCount > 0 && (
+            <button
+              onClick={() => void renameTracks(tracks)}
+              disabled={analyzing || renaming}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+            >
+              {renaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
+              {t(lang, `Rename All (${renameableCount})`, `Sabhi rename karo (${renameableCount})`)}
+            </button>
+          )}
+        </div>
+        <div className="mt-2 text-xs text-slate-500">
+          {t(
+            lang,
+            'You can also drag and drop song files here. Rename works only for files loaded with "Choose Folder".',
+            'Song files yahan drag & drop bhi kar sakte hain. Rename sirf "Folder chuno" se load hui files ke liye kaam karta hai.'
+          )}
+        </div>
+        {folderName && (
+          <div className="mt-2 text-xs text-slate-300">
+            {t(lang, 'Folder:', 'Folder:')} <span className="font-semibold text-white">{folderName}</span>
+          </div>
+        )}
+        {!pickerSupported && (
+          <div className="mt-2 text-xs text-amber-300">
+            {t(
+              lang,
+              'Folder rename needs Chrome or Edge on desktop. File analysis and playback still work.',
+              'Folder rename ke liye desktop Chrome ya Edge chahiye. File analysis aur playback phir bhi kaam karega.'
+            )}
+          </div>
+        )}
+      </div>
+
+      {analyzing && progress && (
+        <div className="flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-200">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t(lang, 'Analysing', 'Analyse ho raha hai')} {progress.done}/{progress.total}
+          {progress.current ? ` — ${progress.current}` : ''}
+        </div>
+      )}
+
+      {infoMsg && (
+        <div className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span className="break-all">{infoMsg}</span>
+        </div>
+      )}
+      {errorMsg && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {tracks.length > 0 && (
+        <div className="overflow-x-auto rounded-xl border border-slate-800">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-900/80 text-slate-300">
+              <tr>
+                <th className="px-3 py-2 text-left">#</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Track', 'Track')}</th>
+                <th className="px-3 py-2 text-left">BPM</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Key', 'Key')}</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Camelot', 'Camelot')}</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Play', 'Play')}</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Rename', 'Rename')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tracks.map((tr, i) => {
+                const result = tr.result;
+                const isActive = activeId === tr.id;
+                const canRename = tr.status === 'done' && result && tr.dirHandle && tr.fileHandle;
+                const nextName =
+                  result ? buildRenamedFileName(tr.fileName, result.bpm, result.keyShort) : '';
+                return (
+                  <tr key={tr.id} className={`border-t border-slate-800/60 ${isActive ? 'bg-indigo-500/5' : ''}`}>
+                    <td className="px-3 py-2 text-slate-500">{i + 1}</td>
+                    <td className="max-w-[320px] px-3 py-2">
+                      <div className="break-all text-slate-100">{tr.fileName}</div>
+                      {tr.result?.durationSeconds ? (
+                        <div className="text-[11px] text-slate-500">{formatTime(tr.result.durationSeconds)}</div>
+                      ) : null}
+                      {tr.renamed && (
+                        <div className="mt-0.5 text-[11px] text-emerald-300">
+                          {t(lang, 'Renamed in folder', 'Folder me rename ho gaya')}
+                        </div>
+                      )}
+                      {tr.renamed && nextName === tr.fileName && (
+                        <div className="text-[11px] text-slate-500">{tr.fileName}</div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      {tr.status === 'done' && result ? (
+                        <div>
+                          <span className="text-base font-extrabold text-white">{Math.round(result.bpm * 10) / 10}</span>
+                          <span className="ml-1 text-[10px] text-slate-500">BPM</span>
+                          <div className={`text-[11px] ${CONF_COLOR[result.bpmConfidence]}`}>
+                            {result.bpmConfidence}
+                          </div>
+                        </div>
+                      ) : tr.status === 'analyzing' || tr.status === 'queued' ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />
+                      ) : (
+                        <span className="text-xs text-amber-300">—</span>
+                      )}
+                    </td>
+                    <td className={`px-3 py-2 font-semibold ${tr.status === 'done' && result ? 'text-sky-300' : 'text-slate-500'}`}>
+                      {tr.status === 'done' && result ? result.key : '—'}
+                      {tr.status === 'error' && tr.error ? (
+                        <div className="text-[11px] font-normal text-amber-300">{tr.error}</div>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-2 text-slate-300">
+                      {tr.status === 'done' && result ? (
+                        <span>
+                          {result.camelot}
+                          <span className="ml-2 text-[11px] text-slate-500">{result.keyConfidence}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
+                      <button
+                        onClick={() => void togglePlay(tr)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700"
+                      >
+                        {isActive && playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                        {isActive && playing ? t(lang, 'Pause', 'Pause') : t(lang, 'Play', 'Play')}
+                      </button>
+                    </td>
+                    <td className="px-3 py-2">
+                      {canRename ? (
+                        tr.renamed ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-emerald-300">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> {t(lang, 'Done', 'Ho gaya')}
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => void renameTracks([tr])}
+                            disabled={renaming || analyzing}
+                            title={nextName}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            {t(lang, 'Rename', 'Rename')}
+                          </button>
+                        )
+                      ) : (
+                        <span className="text-[11px] text-slate-500">
+                          {tr.status === 'done'
+                            ? t(lang, 'Folder only', 'Sirf folder me')
+                            : '—'}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeTrack && (
+        <div className="sticky bottom-20 rounded-2xl border border-slate-700 bg-slate-900/95 p-3 shadow-xl md:bottom-4">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => void togglePlay(activeTrack)}
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-white hover:brightness-110"
+            >
+              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-semibold text-slate-100">{activeTrack.fileName}</div>
+              <div className="mt-1 flex items-center gap-2">
+                <span className="text-[11px] text-slate-400">{formatTime(currentTime)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration || 0}
+                  step={0.1}
+                  value={Math.min(currentTime, duration || 0)}
+                  onChange={(e) => seek(Number(e.target.value))}
+                  className="h-1 flex-1 accent-indigo-400"
+                />
+                <span className="text-[11px] text-slate-400">{formatTime(duration)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <audio
+        ref={audioRef}
+        className="hidden"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setCurrentTime(0);
+        }}
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => {
+          const d = e.currentTarget.duration;
+          if (Number.isFinite(d)) setDuration(d);
+        }}
+      />
+    </div>
+  );
+}
+
+export default BpmKeyPage;
