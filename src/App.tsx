@@ -17,6 +17,7 @@ import { AnalysePage } from './pages/AnalysePage';
 import { BpmKeyPage } from './pages/BpmKeyPage';
 import { DatabasePage } from './pages/DatabasePage';
 import { GuidePage } from './pages/GuidePage';
+import { SongCategoriesPage } from './pages/SongCategoriesPage';
 import { SorterPage } from './pages/SorterPage';
 import type {
   AppSettings,
@@ -168,6 +169,10 @@ export function App() {
           onOpenInstall={() => setShowInstallModal(true)}
           isStandalone={isStandalone}
         />
+      )}
+
+      {activeTab === 'categories' && (
+        <SongCategoriesPage lang={settings.language} folderNames={settings.folderNames} />
       )}
 
       {activeTab === 'guide' && <GuidePage lang={settings.language} />}

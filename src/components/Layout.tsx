@@ -5,6 +5,7 @@ import {
   FolderSync,
   Globe,
   Home,
+  ListMusic,
   Music,
   ScanLine,
   ShieldCheck,
@@ -32,6 +33,7 @@ const NAV_ITEMS: Array<{
   labelHi: string;
 }> = [
   { id: 'dashboard', icon: Home, labelEn: 'Home', labelHi: 'Home' },
+  { id: 'categories', icon: ListMusic, labelEn: 'Song Categories', labelHi: 'Song Categories' },
   { id: 'sorter', icon: FolderSync, labelEn: 'Drive Sorter', labelHi: 'Sorter' },
   { id: 'guide', icon: BookOpen, labelEn: 'License Guide', labelHi: 'Guide' },
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
@@ -184,7 +186,7 @@ export function Layout({
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/90 bg-[#0E1321]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-7 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -192,7 +194,7 @@ export function Layout({
               <button
                 key={item.id}
                 onClick={() => onChangeTab(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[9px] font-semibold leading-tight transition ${
                   active ? 'bg-indigo-500/15 text-indigo-300' : 'text-slate-400'
                 }`}
               >
