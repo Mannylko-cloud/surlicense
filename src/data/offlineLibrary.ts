@@ -4,6 +4,7 @@ import { OFFLINE_LIBRARY_RAW_2 } from './offlineLibraryData2';
 import { OFFLINE_LIBRARY_RAW_3 } from './offlineLibraryData3';
 import { OFFLINE_LIBRARY_RAW_4 } from './offlineLibraryData4';
 import { OFFLINE_LIBRARY_RAW_5 } from './offlineLibraryData5';
+import { OFFLINE_LIBRARY_RAW_6 } from './offlineLibraryData6';
 
 export interface OfflineLibSong {
   title: string;
@@ -46,7 +47,7 @@ function parseRaw(raw: string): OfflineLibSong[] {
 
 /** Curated offline song library: popular Indian songs from the 1960s to 2026 + regional party/wedding dance hits. */
 export const OFFLINE_LIBRARY_SONGS: OfflineLibSong[] = parseRaw(
-  `${OFFLINE_LIBRARY_RAW_1}\n${OFFLINE_LIBRARY_RAW_2}\n${OFFLINE_LIBRARY_RAW_3}\n${OFFLINE_LIBRARY_RAW_4}\n${OFFLINE_LIBRARY_RAW_5}`
+  `${OFFLINE_LIBRARY_RAW_1}\n${OFFLINE_LIBRARY_RAW_2}\n${OFFLINE_LIBRARY_RAW_3}\n${OFFLINE_LIBRARY_RAW_4}\n${OFFLINE_LIBRARY_RAW_5}\n${OFFLINE_LIBRARY_RAW_6}`
 );
 
 export const OFFLINE_LIBRARY_COUNT = OFFLINE_LIBRARY_SONGS.length;
