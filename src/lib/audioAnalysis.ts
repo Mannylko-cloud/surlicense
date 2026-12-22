@@ -1,0 +1,494 @@
+// Client-side BPM & musical key analysis for audio files.
+// Works fully offline using the Web Audio API + spectral analysis.
+
+export type AnalysisConfidence = 'high' | 'medium' | 'low';
+
+export interface AudioAnalysisResult {
+  bpm: number;
+  bpmConfidence: AnalysisConfidence;
+  key: string;
+  keyShort: string;
+  camelot: string;
+  keyConfidence: AnalysisConfidence;
+  durationSeconds: number;
+}
+
+const TARGET_SAMPLE_RATE = 11025;
+const FFT_SIZE = 1024;
+const HOP_SIZE = 128;
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+// Camelot wheel code for each pitch class (major = B side, minor = A side).
+const CAMELOT_MAJOR = ['8B', '3B', '10B', '5B', '12B', '7B', '2B', '9B', '4B', '11B', '6B', '1B'];
+const CAMELOT_MINOR = ['5A', '12A', '7A', '2A', '9A', '4A', '11A', '6A', '1A', '8A', '3A', '10A'];
+
+// Krumhansl-Schmuckler key profiles.
+const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+
+class FFT {
+  private readonly n: number;
+  private readonly rev: Uint32Array;
+  private readonly cosTable: Float32Array;
+  private readonly sinTable: Float32Array;
+
+  constructor(n: number) {
+    this.n = n;
+    const levels = Math.round(Math.log2(n));
+    this.rev = new Uint32Array(n);
+    for (let i = 0; i < n; i++) {
+      let x = i;
+      let r = 0;
+      for (let j = 0; j < levels; j++) {
+        r = (r << 1) | (x & 1);
+        x >>= 1;
+      }
+      this.rev[i] = r;
+    }
+    this.cosTable = new Float32Array(n / 2);
+    this.sinTable = new Float32Array(n / 2);
+    for (let i = 0; i < n / 2; i++) {
+      const angle = (-2 * Math.PI * i) / n;
+      this.cosTable[i] = Math.cos(angle);
+      this.sinTable[i] = Math.sin(angle);
+    }
+  }
+
+  transform(re: Float32Array, im: Float32Array): void {
+    const n = this.n;
+    for (let i = 0; i < n; i++) {
+      const j = this.rev[i];
+      if (j > i) {
+        const tr = re[i];
+        re[i] = re[j];
+        re[j] = tr;
+        const ti = im[i];
+        im[i] = im[j];
+        im[j] = ti;
+      }
+    }
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1;
+      const step = n / size;
+      for (let i = 0; i < n; i += size) {
+        for (let j = 0; j < half; j++) {
+          const k = j * step;
+          const wr = this.cosTable[k];
+          const wi = this.sinTable[k];
+          const a = i + j;
+          const b = a + half;
+          const xr = re[b] * wr - im[b] * wi;
+          const xi = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - xr;
+          im[b] = im[a] - xi;
+          re[a] += xr;
+          im[a] += xi;
+        }
+      }
+    }
+  }
+}
+
+function resampleLinear(input: Float32Array, fromRate: number, toRate: number): Float32Array {
+  if (fromRate === toRate) return input;
+  const ratio = fromRate / toRate;
+  const outLength = Math.max(1, Math.floor(input.length / ratio));
+  const out = new Float32Array(outLength);
+  for (let i = 0; i < outLength; i++) {
+    const pos = i * ratio;
+    const idx = Math.floor(pos);
+    const frac = pos - idx;
+    const a = input[idx] ?? 0;
+    const b = input[idx + 1] ?? a;
+    out[i] = a + (b - a) * frac;
+  }
+  return out;
+}
+
+function pearson(a: number[], b: number[]): number {
+  let ma = 0;
+  let mb = 0;
+  for (let i = 0; i < 12; i++) {
+    ma += a[i];
+    mb += b[i];
+  }
+  ma /= 12;
+  mb /= 12;
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let i = 0; i < 12; i++) {
+    const x = a[i] - ma;
+    const y = b[i] - mb;
+    num += x * y;
+    da += x * x;
+    db += y * y;
+  }
+  const den = Math.sqrt(da * db);
+  return den > 1e-12 ? num / den : 0;
+}
+
+interface CoreAnalysis {
+  bpm: number;
+  bpmConfidence: AnalysisConfidence;
+  key: string;
+  keyShort: string;
+  camelot: string;
+  keyConfidence: AnalysisConfidence;
+  durationSeconds: number;
+}
+
+/**
+ * Analyse mono PCM samples. Exported separately so the algorithm can be tested
+ * without a browser audio decoder.
+ */
+export function analyzeSamples(monoInput: Float32Array, inputRate: number): CoreAnalysis {
+  if (monoInput.length < Math.floor(inputRate * 0.8)) {
+    throw new Error('Audio is too short to analyse (needs at least 1 second).');
+  }
+  // Work at a fixed 11 kHz analysis rate and cap the length at 4 minutes.
+  const monoFull = resampleLinear(monoInput, inputRate, TARGET_SAMPLE_RATE);
+  const maxSamples = TARGET_SAMPLE_RATE * 240;
+  const mono = monoFull.length > maxSamples ? monoFull.subarray(0, maxSamples) : monoFull;
+  const sr = TARGET_SAMPLE_RATE;
+
+  const frameCount = Math.floor((mono.length - FFT_SIZE) / HOP_SIZE) + 1;
+  if (frameCount < 4) {
+    throw new Error('Audio is too short to analyse (needs at least 1 second).');
+  }
+
+  const fft = new FFT(FFT_SIZE);
+  const hann = new Float32Array(FFT_SIZE);
+  for (let i = 0; i < FFT_SIZE; i++) {
+    hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (FFT_SIZE - 1)));
+  }
+
+  const re = new Float32Array(FFT_SIZE);
+  const im = new Float32Array(FFT_SIZE);
+  const half = FFT_SIZE / 2;
+  const prevMag = new Float32Array(half);
+  const onset = new Float32Array(frameCount);
+  const chroma = new Array<number>(12).fill(0);
+
+  const binHz = sr / FFT_SIZE;
+  const lowBinLimit = Math.max(1, Math.round(220 / binHz));
+  const kLo = Math.max(1, Math.floor(55 / binHz));
+  const kHi = Math.min(half - 1, Math.ceil(2200 / binHz));
+
+  for (let f = 0; f < frameCount; f++) {
+    const offset = f * HOP_SIZE;
+    let energy = 0;
+    for (let j = 0; j < FFT_SIZE; j++) {
+      const s = mono[offset + j];
+      energy += s * s;
+      re[j] = s * hann[j];
+      im[j] = 0;
+    }
+    fft.transform(re, im);
+    const rms = Math.sqrt(energy / FFT_SIZE);
+
+    // Spectral flux onset strength (log-compressed, low bins weighted for kick/percussion).
+    let flux = 0;
+    for (let k = 1; k < half; k++) {
+      const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+      const logMag = Math.log1p(mag * 20);
+      const diff = logMag - prevMag[k];
+      if (diff > 0) flux += diff * (k < lowBinLimit ? 1.8 : 1);
+      prevMag[k] = logMag;
+    }
+    onset[f] = flux;
+
+    // Chromagram from prominent spectral peaks.
+    if (rms > 0.002) {
+      let maxMag = 0;
+      for (let k = kLo; k <= kHi; k++) {
+        const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+        if (mag > maxMag) maxMag = mag;
+      }
+      const threshold = maxMag * 0.08;
+      if (maxMag > 1e-4) {
+        for (let k = kLo; k <= kHi; k++) {
+          const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+          if (mag < threshold) continue;
+          const prevK = Math.sqrt(re[k - 1] * re[k - 1] + im[k - 1] * im[k - 1]);
+          const nextK = Math.sqrt(re[k + 1] * re[k + 1] + im[k + 1] * im[k + 1]);
+          if (!(mag >= prevK && mag >= nextK)) continue;
+          // Parabolic interpolation for a more accurate peak frequency.
+          const denom = prevK - 2 * mag + nextK;
+          const delta = Math.abs(denom) > 1e-12 ? (0.5 * (prevK - nextK)) / denom : 0;
+          const freq = (k + delta) * binHz;
+          if (freq < 55 || freq > 2200) continue;
+          const midi = 69 + 12 * Math.log2(freq / 440);
+          const nearest = Math.round(midi);
+          const dev = midi - nearest;
+          const weight = mag * Math.exp(-0.5 * Math.pow(dev / 0.3, 2));
+          chroma[((nearest % 12) + 12) % 12] += weight;
+        }
+      }
+    }
+  }
+
+  // ---------- Tempo (BPM) ----------
+  const fps = sr / HOP_SIZE;
+
+  // Remove local mean from onset envelope.
+  const prefix = new Float64Array(frameCount + 1);
+  for (let i = 0; i < frameCount; i++) prefix[i + 1] = prefix[i] + onset[i];
+  const meanWin = Math.max(2, Math.round(fps * 0.6));
+  const env = new Float32Array(frameCount);
+  for (let i = 0; i < frameCount; i++) {
+    const lo = Math.max(0, i - meanWin);
+    const hi = Math.min(frameCount, i + meanWin + 1);
+    const mean = (prefix[hi] - prefix[lo]) / (hi - lo);
+    env[i] = Math.max(0, onset[i] - mean);
+  }
+
+  const minLag = Math.max(1, Math.floor((fps * 60) / 200)); // 200 BPM max
+  const maxLag = Math.max(minLag + 1, Math.ceil((fps * 60) / 60)); // 60 BPM min
+  const acfMax = maxLag * 3 + 2;
+  const acf = new Float64Array(acfMax + 1);
+  for (let lag = 1; lag <= acfMax; lag++) {
+    let sum = 0;
+    const limit = frameCount - lag;
+    for (let i = 0; i < limit; i++) sum += env[i] * env[i + lag];
+    acf[lag] = limit > 0 ? sum / limit : 0;
+  }
+
+  // Interpolated autocorrelation so fractional beat periods (e.g. 140 BPM) are scored fairly.
+  const acfAt = (lag: number): number => {
+    if (lag <= 0 || lag >= acfMax) return 0;
+    const i0 = Math.floor(lag);
+    const frac = lag - i0;
+    return acf[i0] * (1 - frac) + acf[Math.min(i0 + 1, acfMax)] * frac;
+  };
+
+  const scoreAtBpm = (bpmCandidate: number): number => {
+    const lag = (60 * fps) / bpmCandidate;
+    let score = acfAt(lag);
+    score += 0.6 * acfAt(2 * lag);
+    score += 0.4 * acfAt(3 * lag);
+    // Gentle preference for common song tempos around 120 BPM (resolves half/double tempo).
+    const prior = Math.exp(-0.5 * Math.pow(Math.log2(bpmCandidate / 120) / 0.85, 2));
+    return score * prior;
+  };
+
+  const scoreValues: Array<{ bpm: number; score: number }> = [];
+  let bestBpmRaw = 120;
+  let bestScore = -1;
+  for (let bpmCandidate = 60; bpmCandidate <= 200.001; bpmCandidate += 0.1) {
+    const score = scoreAtBpm(bpmCandidate);
+    scoreValues.push({ bpm: bpmCandidate, score });
+    if (score > bestScore) {
+      bestScore = score;
+      bestBpmRaw = bpmCandidate;
+    }
+  }
+
+  let secondScore = 0;
+  for (const item of scoreValues) {
+    if (Math.abs(item.bpm - bestBpmRaw) <= 4) continue;
+    if (item.score > secondScore) secondScore = item.score;
+  }
+
+  // Fine refine around the winning tempo.
+  let refinedBpm = bestBpmRaw;
+  let refinedBest = bestScore;
+  for (let d = -0.1; d <= 0.1001; d += 0.01) {
+    const cand = bestBpmRaw + d;
+    if (cand < 60 || cand > 200) continue;
+    const s = scoreAtBpm(cand);
+    if (s > refinedBest) {
+      refinedBest = s;
+      refinedBpm = cand;
+    }
+  }
+
+  let bpm = Math.round(refinedBpm * 10) / 10;
+  if (!Number.isFinite(bpm) || bpm <= 0) bpm = 120;
+
+  const ratio = refinedBest / Math.max(secondScore, 1e-9);
+  const strength = acfAt((60 * fps) / bpm) / Math.max(acf[0], 1e-9);
+  const bpmConfidence: AnalysisConfidence =
+    ratio >= 1.15 && strength >= 0.1 ? 'high' : ratio >= 1.04 && strength >= 0.04 ? 'medium' : 'low';
+
+  // ---------- Key ----------
+  const chromaTotal = chroma.reduce((s, v) => s + v, 0);
+  let bestKeyRoot = 0;
+  let bestIsMinor = false;
+  let bestKeyCorr = -Infinity;
+  let secondKeyCorr = -Infinity;
+  let bestKeyShort = 'C';
+  let bestCamelot = '8B';
+
+  if (chromaTotal > 1e-6) {
+    for (let root = 0; root < 12; root++) {
+      const majorRot: number[] = [];
+      const minorRot: number[] = [];
+      for (let i = 0; i < 12; i++) {
+        majorRot.push(MAJOR_PROFILE[(i - root + 12) % 12]);
+        minorRot.push(MINOR_PROFILE[(i - root + 12) % 12]);
+      }
+      const majorCorr = pearson(chroma, majorRot);
+      const minorCorr = pearson(chroma, minorRot);
+      if (majorCorr > bestKeyCorr) {
+        secondKeyCorr = bestKeyCorr;
+        bestKeyCorr = majorCorr;
+        bestKeyRoot = root;
+        bestIsMinor = false;
+      } else if (majorCorr > secondKeyCorr) {
+        secondKeyCorr = majorCorr;
+      }
+      if (minorCorr > bestKeyCorr) {
+        secondKeyCorr = bestKeyCorr;
+        bestKeyCorr = minorCorr;
+        bestKeyRoot = root;
+        bestIsMinor = true;
+      } else if (minorCorr > secondKeyCorr) {
+        secondKeyCorr = minorCorr;
+      }
+    }
+    bestKeyShort = `${NOTE_NAMES[bestKeyRoot]}${bestIsMinor ? 'm' : ''}`;
+    bestCamelot = bestIsMinor ? CAMELOT_MINOR[bestKeyRoot] : CAMELOT_MAJOR[bestKeyRoot];
+  }
+
+  const keyGap = Number.isFinite(bestKeyCorr) ? bestKeyCorr - Math.max(secondKeyCorr, -1) : 0;
+  const keyConfidence: AnalysisConfidence =
+    chromaTotal <= 1e-6 ? 'low' : keyGap >= 0.04 ? 'high' : keyGap >= 0.015 ? 'medium' : 'low';
+
+  return {
+    bpm,
+    bpmConfidence,
+    key: `${NOTE_NAMES[bestKeyRoot]} ${bestIsMinor ? 'minor' : 'major'}`,
+    keyShort: bestKeyShort,
+    camelot: bestCamelot,
+    keyConfidence,
+    durationSeconds: monoInput.length / inputRate,
+  };
+}
+
+/**
+ * Decode an audio File and return its BPM and musical key.
+ * Works fully offline in the browser (uses the Web Audio API decoder).
+ */
+export async function analyzeAudioFile(file: File): Promise<AudioAnalysisResult> {
+  const raw = await file.arrayBuffer();
+  const AudioCtor: typeof AudioContext | undefined =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtor) {
+    throw new Error('This browser does not support audio analysis.');
+  }
+
+  let ctx: AudioContext | null = null;
+  try {
+    ctx = new AudioCtor();
+  } catch {
+    ctx = null;
+  }
+
+  try {
+    let audioBuffer: AudioBuffer;
+    if (ctx) {
+      audioBuffer = await ctx.decodeAudioData(raw.slice(0));
+    } else {
+      throw new Error('Audio decoder is not available.');
+    }
+
+    const channels = audioBuffer.numberOfChannels;
+    const length = audioBuffer.length;
+    const mono = new Float32Array(length);
+    for (let ch = 0; ch < channels; ch++) {
+      const data = audioBuffer.getChannelData(ch);
+      for (let i = 0; i < length; i++) mono[i] += data[i];
+    }
+    if (channels > 1) {
+      for (let i = 0; i < length; i++) mono[i] /= channels;
+    }
+
+    const core = analyzeSamples(mono, audioBuffer.sampleRate);
+    return {
+      ...core,
+      durationSeconds: audioBuffer.duration,
+    };
+  } catch (err) {
+    if (err instanceof Error && /too short/i.test(err.message)) throw err;
+    throw new Error('Could not read this audio file. Try MP3, WAV or M4A.');
+  } finally {
+    if (ctx && typeof ctx.close === 'function') {
+      void ctx.close().catch(() => undefined);
+    }
+  }
+}
+
+/**
+ * Build a file name with BPM and key, e.g. "Song Name [128 BPM, Am].mp3".
+ * An existing "[... BPM, ...]" suffix is replaced so repeated runs do not stack.
+ */
+export function buildRenamedFileName(fileName: string, bpm: number, keyShort: string): string {
+  const dot = fileName.lastIndexOf('.');
+  const ext = dot !== -1 ? fileName.slice(dot) : '';
+  let base = dot !== -1 ? fileName.slice(0, dot) : fileName;
+  base = base
+    .replace(/\s*\[\s*\d+(?:\.\d+)?\s*BPM\s*[-,|]?\s*[A-G][#b]?m?\s*\]\s*$/i, '')
+    .replace(/\s+$/g, '');
+  if (!base) base = 'Track';
+  return `${base} [${Math.round(bpm)} BPM, ${keyShort}]${ext}`;
+}
+
+async function getUniqueNameInDir(
+  dir: FileSystemDirectoryHandle,
+  desiredName: string,
+  ignoreName: string
+): Promise<string> {
+  let candidate = desiredName;
+  let counter = 1;
+  while (true) {
+    try {
+      await dir.getFileHandle(candidate);
+      // If the existing name is the file we are renaming, it is fine unless names differ.
+      if (candidate === ignoreName) return candidate;
+      const dot = desiredName.lastIndexOf('.');
+      const base = dot !== -1 ? desiredName.slice(0, dot) : desiredName;
+      const ext = dot !== -1 ? desiredName.slice(dot) : '';
+      candidate = `${base} (${counter})${ext}`;
+      counter++;
+    } catch {
+      return candidate;
+    }
+  }
+}
+
+/**
+ * Rename a file inside its original folder (File System Access API).
+ * The API has no native rename, so the file is copied to the new name and the old entry is removed.
+ */
+export async function renameLocalFile(
+  dir: FileSystemDirectoryHandle,
+  fileHandle: FileSystemFileHandle,
+  newName: string
+): Promise<FileSystemFileHandle> {
+  if (fileHandle.name === newName) return fileHandle;
+
+  const permHandle = dir as unknown as {
+    queryPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
+    requestPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
+  };
+  if (permHandle.queryPermission) {
+    let state = await permHandle.queryPermission({ mode: 'readwrite' });
+    if (state !== 'granted' && permHandle.requestPermission) {
+      state = await permHandle.requestPermission({ mode: 'readwrite' });
+    }
+    if (state !== 'granted') {
+      throw new Error('Folder write permission was not granted.');
+    }
+  }
+
+  const targetName = await getUniqueNameInDir(dir, newName, fileHandle.name);
+  const file = await fileHandle.getFile();
+  const destHandle = await dir.getFileHandle(targetName, { create: true });
+  const writable = await destHandle.createWritable();
+  await file.stream().pipeTo(writable);
+  await dir.removeEntry(fileHandle.name);
+  return destHandle;
+}
