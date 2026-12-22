@@ -14,6 +14,7 @@ import {
 } from './lib/storage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AnalysePage } from './pages/AnalysePage';
+import { BpmKeyPage } from './pages/BpmKeyPage';
 import { DatabasePage } from './pages/DatabasePage';
 import { GuidePage } from './pages/GuidePage';
 import { SorterPage } from './pages/SorterPage';
@@ -185,6 +186,8 @@ export function App() {
       {activeTab === 'analyse' && (
         <AnalysePage lang={settings.language} allLabels={allLabels} />
       )}
+
+      {activeTab === 'bpm' && <BpmKeyPage lang={settings.language} />}
 
       {activeTab === 'sorter' && (
         <SorterPage
