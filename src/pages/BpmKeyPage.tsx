@@ -16,9 +16,11 @@ import { CamelotChart } from '../components/CamelotChart';
 import {
   analyzeAudioFile,
   buildRenamedFileName,
+  RENAME_PATTERNS,
   renameLocalFile,
   type AnalysisConfidence,
   type AudioAnalysisResult,
+  type RenamePattern,
 } from '../lib/audioAnalysis';
 import { isAudioFileName } from '../lib/audioTags';
 import { pickLocalDirectory, supportsDirectoryPicker } from '../lib/localDrive';
@@ -101,6 +103,23 @@ export function BpmKeyPage({ lang }: Props) {
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [autoRename, setAutoRename] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('surlicense_auto_rename') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const [renamePattern, setRenamePattern] = useState<RenamePattern>(() => {
+    try {
+      const saved = localStorage.getItem('surlicense_rename_pattern');
+      if (saved && RENAME_PATTERNS.some((p) => p.id === saved)) return saved as RenamePattern;
+    } catch {
+      // Ignore storage errors.
+    }
+    return 'original-key-tempo';
+  });
+  const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -120,6 +139,16 @@ export function BpmKeyPage({ lang }: Props) {
     };
   }, []);
 
+  useEffect(() => {
+    renameOptsRef.current = { auto: autoRename, pattern: renamePattern };
+    try {
+      localStorage.setItem('surlicense_auto_rename', autoRename ? 'on' : 'off');
+      localStorage.setItem('surlicense_rename_pattern', renamePattern);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [autoRename, renamePattern]);
+
   const stopPlayback = () => {
     const audio = audioRef.current;
     if (audio) {
@@ -137,12 +166,30 @@ export function BpmKeyPage({ lang }: Props) {
     setDuration(0);
   };
 
+  const renameOne = async (tr: BpmTrack, pattern: RenamePattern): Promise<boolean> => {
+    if (!tr.dirHandle || !tr.fileHandle || !tr.result) return false;
+    const newName = buildRenamedFileName(tr.fileName, tr.result.bpm, tr.result.camelot, pattern);
+    if (newName === tr.fileName) {
+      setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+      return true;
+    }
+    const newHandle = await renameLocalFile(tr.dirHandle, tr.fileHandle, newName);
+    setTracks((prev) =>
+      prev.map((x) =>
+        x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
+      )
+    );
+    return true;
+  };
+
   const analyzeList = async (list: BpmTrack[]) => {
     if (list.length === 0) return;
     setAnalyzing(true);
     setInfoMsg('');
     setErrorMsg('');
     let errors = 0;
+    let renamedCount = 0;
+    let renameFailed = 0;
     for (let i = 0; i < list.length; i++) {
       const tr = list[i];
       setProgress({ done: i, total: list.length, current: tr.fileName });
@@ -151,6 +198,15 @@ export function BpmKeyPage({ lang }: Props) {
       try {
         const result = await analyzeAudioFile(tr.file);
         setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'done', result } : x)));
+        const opts = renameOptsRef.current;
+        if (opts.auto && tr.dirHandle && tr.fileHandle) {
+          try {
+            const ok = await renameOne({ ...tr, status: 'done', result }, opts.pattern);
+            if (ok) renamedCount++;
+          } catch {
+            renameFailed++;
+          }
+        }
       } catch (err) {
         errors++;
         setTracks((prev) =>
@@ -165,12 +221,33 @@ export function BpmKeyPage({ lang }: Props) {
     }
     setAnalyzing(false);
     setProgress(null);
+    const messages: string[] = [];
     if (errors > 0) {
-      setErrorMsg(
+      messages.push(
         t(
           lang,
           `${errors} file(s) could not be analysed. Other results are ready.`,
           `${errors} file analyse nahi ho payi. Baaki results ready hain.`
+        )
+      );
+    }
+    if (renameFailed > 0) {
+      messages.push(
+        t(
+          lang,
+          `${renameFailed} file(s) could not be renamed. Check folder write permission and use the Rename button.`,
+          `${renameFailed} file rename nahi ho payi. Folder write permission check karein aur Rename button use karein.`
+        )
+      );
+    }
+    if (messages.length > 0) {
+      setErrorMsg(messages.join(' '));
+    } else if (renamedCount > 0) {
+      setInfoMsg(
+        t(
+          lang,
+          `${renamedCount} file(s) renamed in the original folder with key & BPM.`,
+          `${renamedCount} file ka naam original folder me key & BPM ke saath apne aap badal gaya.`
         )
       );
     }
@@ -327,20 +404,9 @@ export function BpmKeyPage({ lang }: Props) {
         )
       );
       try {
-        if (!tr.dirHandle || !tr.fileHandle || !tr.result) continue;
-        const newName = buildRenamedFileName(tr.fileName, tr.result.bpm, tr.result.keyShort);
-        if (newName === tr.fileName) {
-          setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
-          success++;
-          continue;
-        }
-        const newHandle = await renameLocalFile(tr.dirHandle, tr.fileHandle, newName);
-        setTracks((prev) =>
-          prev.map((x) =>
-            x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
-          )
-        );
-        success++;
+        const ok = await renameOne(tr, renamePattern);
+        if (ok) success++;
+        else failed++;
       } catch {
         failed++;
       }
@@ -374,6 +440,7 @@ export function BpmKeyPage({ lang }: Props) {
   const renameableCount = tracks.filter(
     (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed
   ).length;
+  const exampleRenamed = buildRenamedFileName('Song Name.mp3', 128, '8A', renamePattern);
 
   return (
     <div className="space-y-5">
@@ -386,8 +453,8 @@ export function BpmKeyPage({ lang }: Props) {
       <p className="text-sm text-slate-400">
         {t(
           lang,
-          'Add your songs to detect BPM and musical key. Play any track, and rename files in the original folder with BPM and key.',
-          'Apne gaane daalein aur BPM aur key check karein. Track play karein, aur original folder me file ka naam BPM aur key ke saath rename karein.'
+          'Add your songs to detect BPM and musical key. Files loaded with "Choose Folder" are renamed in the original folder with key and BPM, like Mixed In Key.',
+          'Apne gaane daalein aur BPM aur key check karein. "Folder chuno" se load hui files original folder me key aur BPM ke saath apne aap rename hoti hain, jaise Mixed In Key me hota hai.'
         )}
       </p>
 
@@ -464,6 +531,72 @@ export function BpmKeyPage({ lang }: Props) {
             )}
           </div>
         )}
+
+        {/* Rename Files settings (same options as Mixed In Key) */}
+        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div className="text-xs font-semibold text-slate-200">
+            {t(
+              lang,
+              'Should the app rename files after processing?',
+              'Kya app analysis ke baad original folder me files rename kare?'
+            )}
+          </div>
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="auto-rename"
+                checked={!autoRename}
+                onChange={() => setAutoRename(false)}
+                disabled={analyzing || renaming}
+                className="accent-indigo-500"
+              />
+              {t(lang, 'Do not rename files', 'Files rename mat karo')}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="auto-rename"
+                checked={autoRename}
+                onChange={() => setAutoRename(true)}
+                disabled={analyzing || renaming}
+                className="accent-indigo-500"
+              />
+              {t(lang, 'Automatically rename files after processing', 'Analysis ke baad files apne aap rename karo')}
+            </label>
+          </div>
+          <div className="mt-3 text-xs font-semibold text-slate-200">
+            {t(lang, 'What is your naming preference?', 'Naming preference kya ho?')}
+          </div>
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+            {RENAME_PATTERNS.map((p) => (
+              <label key={p.id} className="inline-flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="rename-pattern"
+                  checked={renamePattern === p.id}
+                  onChange={() => setRenamePattern(p.id)}
+                  disabled={analyzing || renaming}
+                  className="accent-indigo-500"
+                />
+                <span>
+                  {p.label.replace(' (our preferred option)', '')}
+                  {p.id === 'original-key-tempo' ? (
+                    <span className="text-slate-500"> {t(lang, '(preferred)', '(preferred)')}</span>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="mt-2 text-[11px] text-slate-500">
+            {t(lang, 'Example:', 'Example:')} <span className="text-slate-300">{exampleRenamed}</span> —{' '}
+            {t(
+              lang,
+              'files are renamed in the same original folder.',
+              'files usi original folder me rename hoti hain.'
+            )}
+          </div>
+        </div>
       </div>
 
       {analyzing && progress && (
@@ -507,7 +640,7 @@ export function BpmKeyPage({ lang }: Props) {
                 const isActive = activeId === tr.id;
                 const canRename = tr.status === 'done' && result && tr.dirHandle && tr.fileHandle;
                 const nextName =
-                  result ? buildRenamedFileName(tr.fileName, result.bpm, result.keyShort) : '';
+                  result ? buildRenamedFileName(tr.fileName, result.bpm, result.camelot, renamePattern) : '';
                 return (
                   <tr key={tr.id} className={`border-t border-slate-800/60 ${isActive ? 'bg-indigo-500/5' : ''}`}>
                     <td className="px-3 py-2 text-slate-500">{i + 1}</td>
