@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
+import { CamelotChart } from '../components/CamelotChart';
 import {
   analyzeAudioFile,
   buildRenamedFileName,
@@ -367,6 +368,9 @@ export function BpmKeyPage({ lang }: Props) {
   };
 
   const activeTrack = activeId ? tracks.find((x) => x.id === activeId) : undefined;
+  const detectedCamelot = tracks
+    .filter((x) => x.status === 'done' && x.result)
+    .map((x) => x.result!.camelot);
   const renameableCount = tracks.filter(
     (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed
   ).length;
@@ -542,14 +546,18 @@ export function BpmKeyPage({ lang }: Props) {
                         <div className="text-[11px] font-normal text-amber-300">{tr.error}</div>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2 text-slate-300">
+                    <td className="px-3 py-2">
                       {tr.status === 'done' && result ? (
-                        <span>
-                          {result.camelot}
-                          <span className="ml-2 text-[11px] text-slate-500">{result.keyConfidence}</span>
-                        </span>
+                        <div>
+                          <span className="inline-flex items-center rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-sm font-extrabold text-emerald-200">
+                            {result.camelot}
+                          </span>
+                          <div className={`text-[11px] ${CONF_COLOR[result.keyConfidence]}`}>
+                            {result.keyConfidence}
+                          </div>
+                        </div>
                       ) : (
-                        '—'
+                        <span className="text-slate-500">—</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
@@ -593,6 +601,8 @@ export function BpmKeyPage({ lang }: Props) {
           </table>
         </div>
       )}
+
+      <CamelotChart highlight={detectedCamelot} />
 
       {activeTrack && (
         <div className="sticky bottom-20 rounded-2xl border border-slate-700 bg-slate-900/95 p-3 shadow-xl md:bottom-4">
