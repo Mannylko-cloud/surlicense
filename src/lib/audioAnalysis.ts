@@ -23,9 +23,9 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 
 const CAMELOT_MAJOR = ['8B', '3B', '10B', '5B', '12B', '7B', '2B', '9B', '4B', '11B', '6B', '1B'];
 const CAMELOT_MINOR = ['5A', '12A', '7A', '2A', '9A', '4A', '11A', '6A', '1A', '8A', '3A', '10A'];
 
-// Krumhansl-Schmuckler key profiles.
-const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
-const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+// Shaath key profiles (more accurate on modern produced music than Krumhansl).
+const MAJOR_PROFILE = [6.6, 2.0, 3.5, 2.3, 4.6, 4.0, 2.5, 5.2, 2.4, 3.7, 2.3, 3.4];
+const MINOR_PROFILE = [6.5, 2.7, 3.5, 5.4, 2.6, 3.5, 2.5, 5.2, 4.0, 2.7, 4.3, 3.2];
 
 class FFT {
   private readonly n: number;
@@ -170,6 +170,7 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
   const prevMag = new Float32Array(half);
   const onset = new Float32Array(frameCount);
   const chroma = new Array<number>(12).fill(0);
+  const bassChroma = new Array<number>(12).fill(0);
 
   const binHz = sr / FFT_SIZE;
   const lowBinLimit = Math.max(1, Math.round(220 / binHz));
@@ -222,8 +223,11 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
           const midi = 69 + 12 * Math.log2(freq / 440);
           const nearest = Math.round(midi);
           const dev = midi - nearest;
+          const pc = ((nearest % 12) + 12) % 12;
           const weight = mag * Math.exp(-0.5 * Math.pow(dev / 0.3, 2));
-          chroma[((nearest % 12) + 12) % 12] += weight;
+          chroma[pc] += weight;
+          // Low bass notes are a strong clue for the tonic, so track them separately.
+          if (freq <= 165) bassChroma[pc] += weight;
         }
       }
     }
@@ -313,7 +317,15 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     ratio >= 1.15 && strength >= 0.1 ? 'high' : ratio >= 1.04 && strength >= 0.04 ? 'medium' : 'low';
 
   // ---------- Key ----------
-  const chromaTotal = chroma.reduce((s, v) => s + v, 0);
+  // Combine full-range pitch energy with bass pitch energy (tonic clue),
+  // then log-compress so one loud note or harmonic does not dominate.
+  const chromaSum = chroma.reduce((s, v) => s + v, 0);
+  const bassSum = bassChroma.reduce((s, v) => s + v, 0);
+  const chromaTotal = chromaSum;
+  const keyChroma = chroma.map((v, i) => {
+    const combined = v / (chromaSum || 1) + (bassSum > 1e-6 ? 0.75 * (bassChroma[i] / bassSum) : 0);
+    return Math.log1p(combined * 30);
+  });
   let bestKeyRoot = 0;
   let bestIsMinor = false;
   let bestKeyCorr = -Infinity;
@@ -329,8 +341,8 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
         majorRot.push(MAJOR_PROFILE[(i - root + 12) % 12]);
         minorRot.push(MINOR_PROFILE[(i - root + 12) % 12]);
       }
-      const majorCorr = pearson(chroma, majorRot);
-      const minorCorr = pearson(chroma, minorRot);
+      const majorCorr = pearson(keyChroma, majorRot);
+      const minorCorr = pearson(keyChroma, minorRot);
       if (majorCorr > bestKeyCorr) {
         secondKeyCorr = bestKeyCorr;
         bestKeyCorr = majorCorr;
@@ -354,7 +366,7 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
 
   const keyGap = Number.isFinite(bestKeyCorr) ? bestKeyCorr - Math.max(secondKeyCorr, -1) : 0;
   const keyConfidence: AnalysisConfidence =
-    chromaTotal <= 1e-6 ? 'low' : keyGap >= 0.04 ? 'high' : keyGap >= 0.015 ? 'medium' : 'low';
+    chromaTotal <= 1e-6 ? 'low' : keyGap >= 0.08 ? 'high' : keyGap >= 0.03 ? 'medium' : 'low';
 
   return {
     bpm,
