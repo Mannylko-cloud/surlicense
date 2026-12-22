@@ -421,19 +421,67 @@ export async function analyzeAudioFile(file: File): Promise<AudioAnalysisResult>
   }
 }
 
+export type RenamePattern =
+  | 'original-key'
+  | 'original-key-tempo'
+  | 'key-original'
+  | 'key-tempo-original'
+  | 'tempo-key-original';
+
+/** Naming preferences, same options as Mixed In Key's Rename Files settings. */
+export const RENAME_PATTERNS: { id: RenamePattern; label: string }[] = [
+  { id: 'original-key', label: 'Original Filename - Key' },
+  { id: 'original-key-tempo', label: 'Original Filename - Key - Tempo (our preferred option)' },
+  { id: 'key-original', label: 'Key - Original Filename' },
+  { id: 'key-tempo-original', label: 'Key - Tempo - Original Filename' },
+  { id: 'tempo-key-original', label: 'Tempo - Key - Original Filename' },
+];
+
+const KEY_TOKEN = '(?:1[0-2]|[1-9])[AB]';
+const TEMPO_TOKEN = '[1-9]\\d{1,2}';
+
 /**
- * Build a file name with BPM and key, e.g. "Song Name [128 BPM, Am].mp3".
- * An existing "[... BPM, ...]" suffix is replaced so repeated runs do not stack.
+ * Build a Mixed In Key style file name, e.g. "Song Name - 8A - 128.mp3".
+ * Key parts that were added by an earlier run are removed first so names do not stack.
  */
-export function buildRenamedFileName(fileName: string, bpm: number, keyShort: string): string {
+export function buildRenamedFileName(
+  fileName: string,
+  bpm: number,
+  camelotKey: string,
+  pattern: RenamePattern = 'original-key-tempo'
+): string {
   const dot = fileName.lastIndexOf('.');
   const ext = dot !== -1 ? fileName.slice(dot) : '';
   let base = dot !== -1 ? fileName.slice(0, dot) : fileName;
-  base = base
-    .replace(/\s*\[\s*\d+(?:\.\d+)?\s*BPM\s*[-,|]?\s*[A-G][#b]?m?\s*\]\s*$/i, '')
-    .replace(/\s+$/g, '');
+
+  // Remove previous Mixed In Key style suffix: " - 8A" or " - 8A - 128".
+  base = base.replace(new RegExp(`\\s+-\\s+${KEY_TOKEN}(?:\\s+-\\s+${TEMPO_TOKEN})?$`), '');
+  // Remove old SurLicense suffix: " [128 BPM, Am]".
+  base = base.replace(/\s*\[\s*\d+(?:\.\d+)?\s*BPM\s*[-,|]?\s*[A-G][#b]?m?\s*\]\s*$/i, '');
+  // Remove previous Mixed In Key style prefix: "8A - ", "8A - 128 - " or "128 - 8A - ".
+  base = base.replace(
+    new RegExp(`^(?:${KEY_TOKEN}|${TEMPO_TOKEN})\\s+-\\s+(?:${TEMPO_TOKEN}|${KEY_TOKEN})\\s+-\\s+`),
+    ''
+  );
+  base = base.replace(new RegExp(`^(?:${KEY_TOKEN}|${TEMPO_TOKEN})\\s+-\\s+`), '');
+  base = base.trim();
   if (!base) base = 'Track';
-  return `${base} [${Math.round(bpm)} BPM, ${keyShort}]${ext}`;
+
+  const tempo = String(Math.round(bpm));
+  const key = camelotKey.trim();
+  switch (pattern) {
+    case 'original-key':
+      return `${base} - ${key}${ext}`;
+    case 'key-original':
+      return `${key} - ${base}${ext}`;
+    case 'key-tempo-original':
+      return `${key} - ${tempo} - ${base}${ext}`;
+    case 'tempo-key-original':
+      return `${tempo} - ${key} - ${base}${ext}`;
+    case 'original-key-tempo':
+    default:
+      return `${base} - ${key} - ${tempo}${ext}`;
+  }
 }
 
 async function getUniqueNameInDir(
