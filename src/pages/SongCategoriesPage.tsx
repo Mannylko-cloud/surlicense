@@ -86,6 +86,7 @@ function scrollToCategory(cat: LicenseCategory) {
 
 export function SongCategoriesPage({ lang, folderNames }: Props) {
   const [search, setSearch] = useState('');
+  const [catSearch, setCatSearch] = useState<Partial<Record<LicenseCategory, string>>>({});
   const [expanded, setExpanded] = useState<Partial<Record<LicenseCategory, boolean>>>({});
 
   const grouped = useMemo(() => {
@@ -172,7 +173,15 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
 
       {/* Category sections */}
       {CATEGORY_ORDER.map((cat) => {
-        const songs = grouped[cat];
+        const allSongs = grouped[cat];
+        const sectionQuery = (catSearch[cat] || '').trim().toLowerCase();
+        const songs = sectionQuery
+          ? allSongs.filter((song) =>
+              `${song.title} ${song.artist} ${song.album} ${song.year} ${song.label}`
+                .toLowerCase()
+                .includes(sectionQuery)
+            )
+          : allSongs;
         const style = SECTION_STYLE[cat];
         const Icon = style.icon;
         const showAll = Boolean(expanded[cat]);
@@ -200,16 +209,36 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
               Folder: /{folderNames[cat]}/
             </div>
 
+            <div className="relative mb-2 ml-[52px] max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <input
+                value={catSearch[cat] || ''}
+                onChange={(e) => setCatSearch((prev) => ({ ...prev, [cat]: e.target.value }))}
+                placeholder={t(
+                  lang,
+                  'Search in this category...',
+                  'Is category me search karein...'
+                )}
+                className="w-full rounded-lg border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
             <div
               className={`overflow-hidden rounded-2xl border border-slate-800 border-l-[3px] bg-slate-900/50 ${style.listBorder}`}
             >
               {songs.length === 0 && (
                 <div className="px-4 py-5 text-sm text-slate-400">
-                  {t(
-                    lang,
-                    'No songs in this category in the offline library yet.',
-                    'Offline library me abhi is category ke gaane nahi hain.'
-                  )}
+                  {sectionQuery
+                    ? t(
+                        lang,
+                        'No song in this category matches your search.',
+                        'Is category me aapke search se koi gaana match nahi hua.'
+                      )
+                    : t(
+                        lang,
+                        'No songs in this category in the offline library yet.',
+                        'Offline library me abhi is category ke gaane nahi hain.'
+                      )}
                 </div>
               )}
               {visibleSongs.map((song, idx) => (
