@@ -2,7 +2,7 @@ export type Language = 'en' | 'hi';
 
 export type LicenseCategory = 'novex' | 'ppl' | 'verify' | 'royalty_free' | 'unknown';
 
-export type NavTab = 'dashboard' | 'guide' | 'database' | 'sorter' | 'analyse';
+export type NavTab = 'dashboard' | 'guide' | 'database' | 'sorter' | 'analyse' | 'bpm';
 
 export type MatchConfidence = 'high' | 'medium' | 'low' | 'manual';
 
