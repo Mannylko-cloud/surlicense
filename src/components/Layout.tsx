@@ -5,6 +5,8 @@ import {
   FolderSync,
   Globe,
   Home,
+  ListMusic,
+  Mic,
   Music,
   ScanLine,
   ShieldCheck,
@@ -32,11 +34,13 @@ const NAV_ITEMS: Array<{
   labelHi: string;
 }> = [
   { id: 'dashboard', icon: Home, labelEn: 'Home', labelHi: 'Home' },
+  { id: 'categories', icon: ListMusic, labelEn: 'Song Categories', labelHi: 'Song Categories' },
   { id: 'sorter', icon: FolderSync, labelEn: 'Drive Sorter', labelHi: 'Sorter' },
   { id: 'guide', icon: BookOpen, labelEn: 'License Guide', labelHi: 'Guide' },
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
   { id: 'analyse', icon: ScanLine, labelEn: 'Analyse', labelHi: 'Analyse' },
   { id: 'bpm', icon: Music, labelEn: 'BPM & Key', labelHi: 'BPM & Key' },
+  { id: 'livebpm', icon: Mic, labelEn: 'Live BPM', labelHi: 'Live BPM' },
 ];
 
 export function Layout({
@@ -64,7 +68,6 @@ export function Layout({
 
   return (
     <div className="min-h-screen bg-[#4A1525] text-[#FDF2F8] md:flex">
-      {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-[#7B2D3B]/80 md:bg-[#5C1A2E]/95">
         <div className="flex items-center gap-3 px-5 py-6">
           <img
@@ -134,35 +137,33 @@ export function Layout({
         </div>
       </aside>
 
-      {/* Main content area */}
-      <div className="min-h-screen flex-1 flex-col md:flex-row">
-        <div className="flex-1 flex-col md:ml-64">
-          <header className="sticky top-0 z-z-30 flex items-center justify-between border-b border-[#7B2D3B]/80 bg-[#4A1525]/90 px-4 py-3 backdrop-blur-md md:hidden">
-            <div className="flex items-center gap-2.5">
-              <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
-              <div>
-                <div className="text-sm font-extrabold leading-tight text-white">SurLicense</div>
-                <div className="text-[10px] text-[#D4A5B0]">Novex &amp; PPL Sorter</div>
-              </div>
+      <div className="flex min-h-screen flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#7B2D3B]/80 bg-[#4A1525]/90 px-4 py-3 backdrop-blur-md md:hidden">
+          <div className="flex items-center gap-2.5">
+            <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
+            <div>
+              <div className="text-sm font-extrabold leading-tight text-white">SurLicense</div>
+              <div className="text-[10px] text-[#D4A5B0]">Novex &amp; PPL Sorter</div>
             </div>
+          </div>
 
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onToggleLang}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#8B3A4A] bg-[#5C1A2E] px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
+            >
+              <Globe className="h-3 w-3" />
+              {lang === 'hi' ? 'Hinglish' : 'EN'}
+            </button>
+            {!isStandalone && (
               <button
-                onClick={onToggleLang}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#8B3A4A] bg-[#5C‚Z+Š‹¬12E] px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
+                onClick={onOpenInstall}
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
               >
-                <Globe className="h-3 w-3" />
-                {lang === 'hi' ? 'Hinglish' : 'EN'}
+                <Download className="h-3 w-3" />
+                {t(lang, 'Install', 'Install')}
               </button>
-              {!isStandalone && (
-                <button
-                  onClick={onOpenInstall}
-                  className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
-                >
-                  <Download className="h-3 w-3" />
-                  {t(lang, 'Install', 'Install')}
-                </button>
-             )}
+            )}
           </div>
         </header>
 
@@ -182,9 +183,8 @@ export function Layout({
         </main>
       </div>
 
-      {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#7B2D3B]/90 bg-[#5C1A2E]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-6 gap-1">
+        <div className="grid grid-cols-8 gap-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -192,7 +192,7 @@ export function Layout({
               <button
                 key={item.id}
                 onClick={() => onChangeTab(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[9px] font-semibold leading-tight transition ${
                   active ? 'bg-amber-500/15 text-amber-300' : 'text-[#D4A5B0]'
                 }`}
               >
