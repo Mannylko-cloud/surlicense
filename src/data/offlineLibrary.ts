@@ -5,6 +5,23 @@ import { OFFLINE_LIBRARY_RAW_3 } from './offlineLibraryData3';
 import { OFFLINE_LIBRARY_RAW_4 } from './offlineLibraryData4';
 import { OFFLINE_LIBRARY_RAW_5 } from './offlineLibraryData5';
 import { OFFLINE_LIBRARY_RAW_6 } from './offlineLibraryData6';
+import { OFFLINE_LIBRARY_RAW_7 } from './offlineLibraryData7';
+import { OFFLINE_LIBRARY_RAW_8 } from './offlineLibraryData8';
+import { OFFLINE_LIBRARY_RAW_9 } from './offlineLibraryData9';
+import { OFFLINE_LIBRARY_RAW_10 } from './offlineLibraryData10';
+import { OFFLINE_LIBRARY_RAW_11 } from './offlineLibraryData11';
+import { OFFLINE_LIBRARY_RAW_12 } from './offlineLibraryData12';
+import { OFFLINE_LIBRARY_RAW_13 } from './offlineLibraryData13';
+import { OFFLINE_LIBRARY_RAW_14 } from './offlineLibraryData14';
+import { OFFLINE_LIBRARY_RAW_15 } from './offlineLibraryData15';
+import { OFFLINE_LIBRARY_RAW_16 } from './offlineLibraryData16';
+import { OFFLINE_LIBRARY_RAW_17 } from './offlineLibraryData17';
+import { OFFLINE_LIBRARY_RAW_18 } from './offlineLibraryData18';
+import { OFFLINE_LIBRARY_RAW_19 } from './offlineLibraryData19';
+import { OFFLINE_LIBRARY_RAW_20 } from './offlineLibraryData20';
+import { OFFLINE_LIBRARY_RAW_21 } from './offlineLibraryData21';
+import { OFFLINE_LIBRARY_RAW_22 } from './offlineLibraryData22';
+import { OFFLINE_LIBRARY_RAW_23 } from './offlineLibraryData23';
 import { OFFLINE_LIBRARY_SAMPLE_RAW } from './offlineLibrarySample';
 
 export interface OfflineLibSong {
@@ -48,7 +65,30 @@ function parseRaw(raw: string): OfflineLibSong[] {
 
 /** Curated offline song library: popular Indian songs from the 1960s to 2026 + regional party/wedding dance hits. */
 export const OFFLINE_LIBRARY_SONGS: OfflineLibSong[] = parseRaw(
-  `${OFFLINE_LIBRARY_RAW_1}\n${OFFLINE_LIBRARY_RAW_2}\n${OFFLINE_LIBRARY_RAW_3}\n${OFFLINE_LIBRARY_RAW_4}\n${OFFLINE_LIBRARY_RAW_5}\n${OFFLINE_LIBRARY_RAW_6}\n${OFFLINE_LIBRARY_SAMPLE_RAW}`
+  `${OFFLINE_LIBRARY_RAW_1}
+${OFFLINE_LIBRARY_RAW_2}
+${OFFLINE_LIBRARY_RAW_3}
+${OFFLINE_LIBRARY_RAW_4}
+${OFFLINE_LIBRARY_RAW_5}
+${OFFLINE_LIBRARY_RAW_6}
+${OFFLINE_LIBRARY_RAW_7}
+${OFFLINE_LIBRARY_RAW_8}
+${OFFLINE_LIBRARY_RAW_9}
+${OFFLINE_LIBRARY_RAW_10}
+${OFFLINE_LIBRARY_RAW_11}
+${OFFLINE_LIBRARY_RAW_12}
+${OFFLINE_LIBRARY_RAW_13}
+${OFFLINE_LIBRARY_RAW_14}
+${OFFLINE_LIBRARY_RAW_15}
+${OFFLINE_LIBRARY_RAW_16}
+${OFFLINE_LIBRARY_RAW_17}
+${OFFLINE_LIBRARY_RAW_18}
+${OFFLINE_LIBRARY_RAW_19}
+${OFFLINE_LIBRARY_RAW_20}
+${OFFLINE_LIBRARY_RAW_21}
+${OFFLINE_LIBRARY_RAW_22}
+${OFFLINE_LIBRARY_RAW_23}
+${OFFLINE_LIBRARY_SAMPLE_RAW}`
 );
 
 export const OFFLINE_LIBRARY_COUNT = OFFLINE_LIBRARY_SONGS.length;
