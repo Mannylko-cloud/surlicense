@@ -11,6 +11,8 @@ export interface AudioAnalysisResult {
   camelot: string;
   keyConfidence: AnalysisConfidence;
   durationSeconds: number;
+  style: MusicStyleId;
+  styleConfidence: AnalysisConfidence;
 }
 
 const TARGET_SAMPLE_RATE = 11025;
@@ -22,6 +24,31 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 
 // Camelot wheel code for each pitch class (major = B side, minor = A side).
 const CAMELOT_MAJOR = ['8B', '3B', '10B', '5B', '12B', '7B', '2B', '9B', '4B', '11B', '6B', '1B'];
 const CAMELOT_MINOR = ['5A', '12A', '7A', '2A', '9A', '4A', '11A', '6A', '1A', '8A', '3A', '10A'];
+
+export type MusicStyleId = 'edm' | 'pop' | 'hiphop' | 'rock' | 'slow';
+
+export interface MusicStyleOption {
+  id: MusicStyleId;
+  label: string;
+  folder: string;
+}
+
+/** Styles the analyser can detect, with the folder name used when sorting files by style. */
+export const MUSIC_STYLES: MusicStyleOption[] = [
+  { id: 'edm', label: 'EDM / Dance', folder: 'EDM-Dance' },
+  { id: 'pop', label: 'Pop', folder: 'Pop' },
+  { id: 'hiphop', label: 'Hip-Hop / Trap', folder: 'Hip-Hop-Trap' },
+  { id: 'rock', label: 'Rock', folder: 'Rock' },
+  { id: 'slow', label: 'Slow / Ballad', folder: 'Slow-Ballad' },
+];
+
+export function musicStyleFolder(id: MusicStyleId): string {
+  return MUSIC_STYLES.find((s) => s.id === id)?.folder ?? 'Other';
+}
+
+export function musicStyleLabel(id: MusicStyleId): string {
+  return MUSIC_STYLES.find((s) => s.id === id)?.label ?? 'Other';
+}
 
 // Shaath key profiles (more accurate on modern produced music than Krumhansl).
 const MAJOR_PROFILE = [6.6, 2.0, 3.5, 2.3, 4.6, 4.0, 2.5, 5.2, 2.4, 3.7, 2.3, 3.4];
@@ -137,6 +164,52 @@ interface CoreAnalysis {
   camelot: string;
   keyConfidence: AnalysisConfidence;
   durationSeconds: number;
+  style: MusicStyleId;
+  styleConfidence: AnalysisConfidence;
+}
+
+interface StyleFeatures {
+  bpm: number;
+  beatStrength: number;
+  bassRatio: number;
+  midRatio: number;
+  highRatio: number;
+  onsetRate: number;
+  dynamics: number;
+}
+
+/** Guess the song style from tempo, beat strength, frequency balance and drum density. */
+function detectStyle(f: StyleFeatures): { style: MusicStyleId; confidence: AnalysisConfidence } {
+  const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+  const gauss = (x: number, center: number, spread: number) =>
+    Math.exp(-0.5 * Math.pow((x - center) / spread, 2));
+  const bpm = f.bpm;
+  const bs = clamp01(f.beatStrength / 0.9);
+  const bass = clamp01(f.bassRatio);
+  const mid = clamp01(f.midRatio);
+  const high = clamp01(f.highRatio / 0.15);
+  const onset = clamp01(f.onsetRate / 8);
+  const dyn = clamp01(f.dynamics / 0.8);
+
+  // Trap is often counted at half-time or with triplet hats, so 140-150 BPM and
+  // 4/3 of the base tempo also fit hip-hop. Slow songs are often counted double-time.
+  const hipTempo = Math.max(gauss(bpm, 92, 18), 0.9 * gauss(bpm, 145, 12), gauss(bpm * 0.75, 92, 16));
+  const slowTempo = Math.max(gauss(bpm, 74, 15), 0.95 * gauss(bpm / 2, 74, 14));
+  const scores: Record<MusicStyleId, number> = {
+    edm: gauss(bpm, 128, 15) * (0.55 + 0.45 * bs + 0.75 * bass + 0.3 * high),
+    pop: gauss(bpm, 106, 24) * (0.8 + 0.25 * bs + 0.3 * high + 0.2 * mid),
+    hiphop: hipTempo * (0.6 + 1.15 * bass + 0.3 * onset + 0.1 * high),
+    rock: gauss(bpm, 138, 30) * Math.max(0.1, 0.45 + 0.45 * bs + 0.5 * mid + 0.15 * dyn - 0.35 * bass),
+    slow: slowTempo * (0.7 + 0.5 * (1 - bs) + 0.45 * (1 - onset) + 0.2 * (1 - dyn)),
+  };
+
+  const order = (Object.keys(scores) as MusicStyleId[]).sort((a, b) => scores[b] - scores[a]);
+  const best = order[0];
+  const bestScore = scores[best];
+  const secondScore = scores[order[1]];
+  const gap = bestScore > 1e-9 ? (bestScore - secondScore) / bestScore : 0;
+  const confidence: AnalysisConfidence = gap >= 0.18 ? 'high' : gap >= 0.07 ? 'medium' : 'low';
+  return { style: best, confidence };
 }
 
 /**
@@ -171,6 +244,11 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
   const onset = new Float32Array(frameCount);
   const chroma = new Array<number>(12).fill(0);
   const bassChroma = new Array<number>(12).fill(0);
+  let lowBandEnergy = 0;
+  let midBandEnergy = 0;
+  let highBandEnergy = 0;
+  let rmsSum = 0;
+  let rmsSqSum = 0;
 
   const binHz = sr / FFT_SIZE;
   const lowBinLimit = Math.max(1, Math.round(220 / binHz));
@@ -188,11 +266,19 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     }
     fft.transform(re, im);
     const rms = Math.sqrt(energy / FFT_SIZE);
+    rmsSum += rms;
+    rmsSqSum += rms * rms;
 
     // Spectral flux onset strength (log-compressed, low bins weighted for kick/percussion).
+    // Also collect band energies for style detection.
     let flux = 0;
     for (let k = 1; k < half; k++) {
-      const mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+      const magSq = re[k] * re[k] + im[k] * im[k];
+      const mag = Math.sqrt(magSq);
+      const freqK = k * binHz;
+      if (freqK < 150) lowBandEnergy += magSq;
+      else if (freqK < 2000) midBandEnergy += magSq;
+      else highBandEnergy += magSq;
       const logMag = Math.log1p(mag * 20);
       const diff = logMag - prevMag[k];
       if (diff > 0) flux += diff * (k < lowBinLimit ? 1.8 : 1);
@@ -252,6 +338,8 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
   const maxLag = Math.max(minLag + 1, Math.ceil((fps * 60) / 60)); // 60 BPM min
   const acfMax = maxLag * 3 + 2;
   const acf = new Float64Array(acfMax + 1);
+  for (let i = 0; i < frameCount; i++) acf[0] += env[i] * env[i];
+  acf[0] /= Math.max(frameCount, 1);
   for (let lag = 1; lag <= acfMax; lag++) {
     let sum = 0;
     const limit = frameCount - lag;
@@ -368,6 +456,37 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
   const keyConfidence: AnalysisConfidence =
     chromaTotal <= 1e-6 ? 'low' : keyGap >= 0.08 ? 'high' : keyGap >= 0.03 ? 'medium' : 'low';
 
+  // ---------- Style ----------
+  const durationSec = mono.length / sr;
+  let envSum = 0;
+  for (let i = 0; i < frameCount; i++) envSum += env[i];
+  const envMean = envSum / Math.max(frameCount, 1);
+  let envVar = 0;
+  for (let i = 0; i < frameCount; i++) {
+    const d = env[i] - envMean;
+    envVar += d * d;
+  }
+  const envStd = Math.sqrt(envVar / Math.max(frameCount, 1));
+  const peakThresh = envMean + envStd;
+  let peakCount = 0;
+  for (let i = 1; i < frameCount - 1; i++) {
+    if (env[i] > peakThresh && env[i] >= env[i - 1] && env[i] > env[i + 1]) peakCount++;
+  }
+  const onsetRate = peakCount / Math.max(durationSec, 0.5);
+  const bandTotal = lowBandEnergy + midBandEnergy + highBandEnergy;
+  const rmsMean = rmsSum / Math.max(frameCount, 1);
+  const rmsVar = Math.max(0, rmsSqSum / Math.max(frameCount, 1) - rmsMean * rmsMean);
+  const dynamics = Math.sqrt(rmsVar) / Math.max(rmsMean, 1e-6);
+  const styleGuess = detectStyle({
+    bpm,
+    beatStrength: strength,
+    bassRatio: bandTotal > 1e-12 ? lowBandEnergy / bandTotal : 0,
+    midRatio: bandTotal > 1e-12 ? midBandEnergy / bandTotal : 0,
+    highRatio: bandTotal > 1e-12 ? highBandEnergy / bandTotal : 0,
+    onsetRate,
+    dynamics,
+  });
+
   return {
     bpm,
     bpmConfidence,
@@ -376,6 +495,8 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     camelot: bestCamelot,
     keyConfidence,
     durationSeconds: monoInput.length / inputRate,
+    style: styleGuess.style,
+    styleConfidence: styleGuess.confidence,
   };
 }
 
@@ -530,6 +651,18 @@ export async function renameLocalFile(
 ): Promise<FileSystemFileHandle> {
   if (fileHandle.name === newName) return fileHandle;
 
+  await ensureDirWritePermission(dir);
+
+  const targetName = await getUniqueNameInDir(dir, newName, fileHandle.name);
+  const file = await fileHandle.getFile();
+  const destHandle = await dir.getFileHandle(targetName, { create: true });
+  const writable = await destHandle.createWritable();
+  await file.stream().pipeTo(writable);
+  await dir.removeEntry(fileHandle.name);
+  return destHandle;
+}
+
+async function ensureDirWritePermission(dir: FileSystemDirectoryHandle): Promise<void> {
   const permHandle = dir as unknown as {
     queryPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
     requestPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
@@ -543,12 +676,31 @@ export async function renameLocalFile(
       throw new Error('Folder write permission was not granted.');
     }
   }
+}
 
-  const targetName = await getUniqueNameInDir(dir, newName, fileHandle.name);
+/**
+ * Move a file into a subfolder of its current folder (File System Access API).
+ * The subfolder is created when it does not exist. The file can get a new name on the way.
+ * If the parent folder already is the target folder, only the name is applied.
+ */
+export async function moveLocalFileToFolder(
+  dir: FileSystemDirectoryHandle,
+  fileHandle: FileSystemFileHandle,
+  folderName: string,
+  newName?: string
+): Promise<{ dirHandle: FileSystemDirectoryHandle; fileHandle: FileSystemFileHandle }> {
+  const desiredRaw = newName || fileHandle.name;
+  const desired = desiredRaw.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Track';
+  if (dir.name === folderName && desired === fileHandle.name) {
+    return { dirHandle: dir, fileHandle };
+  }
+  await ensureDirWritePermission(dir);
+  const targetDir = await dir.getDirectoryHandle(folderName, { create: true });
+  const targetName = await getUniqueNameInDir(targetDir, desired, '');
   const file = await fileHandle.getFile();
-  const destHandle = await dir.getFileHandle(targetName, { create: true });
+  const destHandle = await targetDir.getFileHandle(targetName, { create: true });
   const writable = await destHandle.createWritable();
   await file.stream().pipeTo(writable);
   await dir.removeEntry(fileHandle.name);
-  return destHandle;
+  return { dirHandle: targetDir, fileHandle: destHandle };
 }
