@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B0F19",
+  "background_color": "#4A1525",
+  "theme_color": "#4A1525",
   "categories": ["music", "utilities", "productivity", "business"],
   "icons": [
     {

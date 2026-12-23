@@ -9,8 +9,8 @@
   body,
   #root {
     min-height: 100%;
-    background-color: #0b0f19;
-    color: #f1f5f9;
+    background-color: #4A1525;
+    color: #FDF2F8;
     font-family:
       'Inter',
       system-ui,
@@ -30,8 +30,8 @@
 }
 
 .glass-card {
-  background: linear-gradient(145deg, rgba(18, 24, 38, 0.94), rgba(15, 21, 34, 0.88));
-  border: 1px solid rgba(51, 65, 85, 0.45);
+  background: linear-gradient(145deg, rgba(92, 26, 46, 0.94), rgba(74, 21, 37, 0.88));
+  border: 1px solid rgba(251, 113, 133, 0.22);
   box-shadow: 0 10px 30px -15px rgba(0, 0, 0, 0.65);
 }
 
@@ -45,10 +45,10 @@
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.35);
+  background: rgba(251, 113, 133, 0.35);
   border-radius: 9999px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(251, 113, 133, 0.6);
 }
