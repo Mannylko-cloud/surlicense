@@ -26,21 +26,21 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
       <div className="glass-card relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl p-6 scrollbar-thin">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+          className="absolute right-4 top-4 rounded-lg p-1.5 text-[#D4A5B0] transition hover:bg-[#6B1F2A] hover:text-white"
           aria-label="Close"
         >
           <X className="h-5 w-5" />
         </button>
 
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-500/30">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300 ring-1 ring-sky-500/30">
             <Cloud className="h-5 w-5" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">
               {t(lang, 'Google Drive OAuth Setup Guide', 'Google Drive Connect Setup (Free)')}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#D4A5B0]">
               {t(
                 lang,
                 'One-time 2-minute setup in Google Cloud Console. Runs 100% directly in your browser.',
@@ -50,8 +50,8 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
           </div>
         </div>
 
-        <ol className="space-y-3 text-sm text-slate-300">
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+        <ol className="space-y-3 text-sm text-[#E8C9D2]">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">1. </span>
             {t(
               lang,
@@ -68,7 +68,7 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
             </a>
           </li>
 
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">2. </span>
             {t(
               lang,
@@ -77,7 +77,7 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
             )}
           </li>
 
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">3. </span>
             {t(
               lang,
@@ -86,7 +86,7 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
             )}
           </li>
 
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">4. </span>
             {t(
               lang,
@@ -95,18 +95,18 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
             )}
           </li>
 
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">5. </span>
             {t(
               lang,
               'Under "Authorized JavaScript origins", paste this exact URL:',
               '"Authorized JavaScript origins" ke andar neeche wala exact URL paste karein:'
             )}
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-emerald-300">
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 font-mono text-xs text-emerald-300">
               <span className="truncate">{origin}</span>
               <button
                 onClick={copyOrigin}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-sans font-medium text-slate-200 hover:bg-slate-700"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#6B1F2A] px-2 py-1 text-[11px] font-sans font-medium text-[#F5E6EA] hover:bg-[#7B2D3B]"
               >
                 {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                 {copied ? 'Copied' : 'Copy'}
@@ -114,7 +114,7 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
             </div>
           </li>
 
-          <li className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+          <li className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
             <span className="font-semibold text-white">6. </span>
             {t(
               lang,
@@ -126,7 +126,7 @@ export function GoogleSetupModal({ open, onClose, lang }: Props) {
 
         <button
           onClick={onClose}
-          className="mt-5 w-full rounded-xl bg-indigo-500 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+          className="mt-5 w-full rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-400"
         >
           {t(lang, 'Close Guide', 'Guide Band Karein')}
         </button>
