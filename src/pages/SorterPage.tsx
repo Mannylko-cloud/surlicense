@@ -65,18 +65,6 @@ import type {
   UndoRecord,
 } from '../types';
 
-interface Props {
-  lang: AppSettings['language'];
-  settings: AppSettings;
-  onUpdateSettings: (patch: Partial<AppSettings>) => void;
-  allLabels: LabelEntry[];
-  initialMode: SorterMode;
-  onRecordScan: (entry: ScanHistoryEntry) => void;
-  undoRecords: UndoRecord[];
-  onPushUndo: (rec: UndoRecord) => void;
-  onRemoveUndo: (id: string) => void;
-}
-
 function formatSize(bytes: number): string {
   if (!bytes) return '—';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -115,20 +103,16 @@ export function SorterPage({
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
-  // Filters
   const [filterCat, setFilterCat] = useState<'all' | LicenseCategory>('all');
   const [search, setSearch] = useState('');
 
-  // Folder & Action Settings
   const [showFolderSettings, setShowFolderSettings] = useState(false);
   const [action, setAction] = useState<SortAction>(settings.defaultAction);
 
-  // Local FS Handle
   const [localDirHandle, setLocalDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const filePickerRef = useRef<HTMLInputElement>(null);
   const folderFallbackRef = useRef<HTMLInputElement>(null);
 
-  // Google Drive State
   const [googleToken, setGoogleToken] = useState('');
   const [showGoogleGuide, setShowGoogleGuide] = useState(false);
   const [driveBreadcrumb, setDriveBreadcrumb] = useState<Array<{ id: string; name: string }>>([
@@ -137,7 +121,6 @@ export function SorterPage({
   const [driveFolders, setDriveFolders] = useState<GoogleDriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
 
-  // Execution results
   const [results, setResults] = useState<OperationResultItem[]>([]);
   const lookupAbortRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
@@ -159,7 +142,6 @@ export function SorterPage({
     setMode(initialMode);
   }, [initialMode]);
 
-  // Auto re-verify when the device reconnects to the internet (switch must be ON).
   useEffect(() => {
     const onOnline = () => {
       if (!settingsRef.current.autoReverify) return;
@@ -196,7 +178,6 @@ export function SorterPage({
     setInfoMsg('');
   };
 
-  // ========== DEMO SCAN ==========
   const runDemoScan = () => {
     resetMessages();
     setResults([]);
@@ -238,7 +219,6 @@ export function SorterPage({
     );
   };
 
-  // ========== LOCAL FOLDER SCAN ==========
   const handlePickLocalFolder = async () => {
     resetMessages();
     setResults([]);
@@ -338,7 +318,6 @@ export function SorterPage({
     }
   };
 
-  // ========== GOOGLE DRIVE ==========
   const loadFoldersFor = async (token: string, parentId: string) => {
     setLoadingFolders(true);
     try {
@@ -449,7 +428,6 @@ export function SorterPage({
     }
   };
 
-  // ========== ONLINE AUTO-IDENTIFY (iTunes India Label Lookup) ==========
   const runOnlineLookup = async (
     targets: ScannedTrack[],
     auto = false,
@@ -483,7 +461,6 @@ export function SorterPage({
         );
 
         try {
-          // Try the clean title first, then fall back to title + artist / filename.
           let lookup = await lookupTrackOnline(queries[0] || query, controller.signal, forceRefresh);
           for (let qi = 1; qi < queries.length && !lookup.found; qi++) {
             lookup = await lookupTrackOnline(queries[qi], controller.signal, forceRefresh);
@@ -499,7 +476,6 @@ export function SorterPage({
           setTracks((prev) =>
             prev.map((item) => {
               if (item.id !== tr.id || item.confidence === 'manual') return item;
-              // Keep high-confidence ID3/custom match if online returned unknown
               const shouldReplace =
                 match.category !== 'unknown' || item.assignedCategory === 'unknown';
               return {
@@ -518,7 +494,6 @@ export function SorterPage({
             })
           );
 
-          // Gentle pacing for uncached iTunes requests
           if (lookup.source !== 'cache' && i + 1 < targets.length) {
             await new Promise((res) => setTimeout(res, 180));
           }
@@ -550,7 +525,6 @@ export function SorterPage({
   };
   runOnlineLookupRef.current = runOnlineLookup;
 
-  // Auto re-verify switch: turning ON immediately re-checks every song freshly (if online).
   const toggleAutoReverify = () => {
     const next = !settings.autoReverify;
     onUpdateSettings({ autoReverify: next });
@@ -601,7 +575,6 @@ export function SorterPage({
     await runOnlineLookup(targets, false, forceRefresh);
   };
 
-  // ========== RE-MATCH & OVERRIDE ==========
   const handleRematchAll = () => {
     setTracks((prev) =>
       prev.map((tr) => {
@@ -655,7 +628,6 @@ export function SorterPage({
     );
   };
 
-  // ========== EXECUTE SORT ==========
   const handleExecuteSort = async () => {
     if (selectedTracks.length === 0) {
       setErrorMsg(t(lang, 'Select at least 1 song first.', 'Kam se kam 1 gaana select karein.'));
@@ -736,7 +708,6 @@ export function SorterPage({
           )
         );
       } else {
-        // Fallback: Pack organized ZIP for mobile / uploaded files
         const { included, results: zRes } = await downloadOrganizedZip(
           tracks,
           settings.folderNames,
@@ -829,13 +800,12 @@ export function SorterPage({
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-white md:text-3xl">
             {t(lang, 'Auto Drive & Folder Sorter', 'Auto Drive & Folder Song Sorter')}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#D4A5B0]">
             {t(
               lang,
               'Step 1: Scan Drive/Folder → Step 2: Review Preview → Step 3: Copy or Move into separate license folders.',
@@ -846,26 +816,25 @@ export function SorterPage({
 
         <button
           onClick={() => setShowFolderSettings((v) => !v)}
-          className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-3 py-2 text-xs font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B]"
         >
-          <Settings2 className="h-4 w-4 text-indigo-300" />
+          <Settings2 className="h-4 w-4 text-amber-300" />
           {t(lang, 'Folder Names', 'Folder Naam')}
         </button>
       </div>
 
-      {/* Customizable Folder Names */}
       {showFolderSettings && (
         <div className="glass-card rounded-2xl p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#E8C9D2]">
               {t(lang, 'Destination Subfolder Names', 'Alag Folders ke Naam')}
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-300">
+            <label className="flex items-center gap-2 text-xs text-[#E8C9D2]">
               <input
                 type="checkbox"
                 checked={settings.includeSubfolders}
                 onChange={(e) => onUpdateSettings({ includeSubfolders: e.target.checked })}
-                className="rounded border-slate-600 bg-slate-900 accent-indigo-500"
+                className="rounded border-[#9B4A5A] bg-[#5C1A2E] accent-indigo-500"
               />
               {t(lang, 'Include subfolders while scanning', 'Subfolders ke andar bhi scan karein')}
             </label>
@@ -873,7 +842,7 @@ export function SorterPage({
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {(['novex', 'ppl', 'verify', 'royalty_free', 'unknown'] as LicenseCategory[]).map((cat) => (
               <div key={cat}>
-                <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                <label className="mb-1 block text-[11px] font-semibold text-[#D4A5B0]">
                   {CATEGORY_META[cat].shortEn}
                 </label>
                 <input
@@ -886,7 +855,7 @@ export function SorterPage({
                       },
                     })
                   }
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2.5 py-1.5 text-xs text-white focus:border-amber-500 focus:outline-none"
                 />
               </div>
             ))}
@@ -894,8 +863,7 @@ export function SorterPage({
         </div>
       )}
 
-      {/* Mode Switcher */}
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-1.5">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#7B2D3B] bg-[#5C1A2E]/60 p-1.5">
         <button
           onClick={() => {
             setMode('local');
@@ -903,8 +871,8 @@ export function SorterPage({
           }}
           className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition md:text-sm ${
             mode === 'local'
-              ? 'bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
-              : 'text-slate-400 hover:text-slate-100'
+              ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20'
+              : 'text-[#D4A5B0] hover:text-[#FDF2F8]'
           }`}
         >
           <HardDrive className="h-4 w-4 shrink-0" />
@@ -917,8 +885,8 @@ export function SorterPage({
           }}
           className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition md:text-sm ${
             mode === 'gdrive'
-              ? 'bg-sky-500 text-white shadow-lg shadow-sky-500/20'
-              : 'text-slate-400 hover:text-slate-100'
+              ? 'bg-rose-500 text-white shadow-lg shadow-sky-500/20'
+              : 'text-[#D4A5B0] hover:text-[#FDF2F8]'
           }`}
         >
           <Cloud className="h-4 w-4 shrink-0" />
@@ -932,7 +900,7 @@ export function SorterPage({
           className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition md:text-sm ${
             mode === 'demo'
               ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20'
-              : 'text-slate-400 hover:text-slate-100'
+              : 'text-[#D4A5B0] hover:text-[#FDF2F8]'
           }`}
         >
           <FolderPlus className="h-4 w-4 shrink-0" />
@@ -940,7 +908,6 @@ export function SorterPage({
         </button>
       </div>
 
-      {/* Mode Control Panel */}
       <section className="glass-card rounded-2xl p-5">
         {mode === 'local' && (
           <div className="space-y-4">
@@ -949,7 +916,7 @@ export function SorterPage({
                 <h2 className="text-base font-bold text-white">
                   {t(lang, 'Scan Device Folder (Laptop / Mobile)', 'Apne Device ka Music Folder Scan Karein')}
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[#D4A5B0]">
                   {canUseFsPicker
                     ? t(
                         lang,
@@ -970,7 +937,7 @@ export function SorterPage({
                 <button
                   disabled={busy}
                   onClick={handlePickLocalFolder}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-amber-500/25 transition hover:brightness-110 disabled:opacity-50"
                 >
                   <FolderOpen className="h-4 w-4" />
                   {t(lang, 'Select Folder (Direct Move/Copy)', 'Folder Chunein (Direct Move/Copy)')}
@@ -980,7 +947,7 @@ export function SorterPage({
               <button
                 disabled={busy}
                 onClick={() => folderFallbackRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
               >
                 <Folder className="h-4 w-4 text-amber-300" />
                 {t(lang, 'Pick Folder (ZIP Export)', 'Folder Chunein (ZIP Banayein)')}
@@ -989,7 +956,7 @@ export function SorterPage({
               <button
                 disabled={busy}
                 onClick={() => filePickerRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-slate-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
               >
                 <Upload className="h-4 w-4 text-emerald-300" />
                 {t(lang, 'Pick Audio Files', 'Gaane Select Karein')}
@@ -1000,7 +967,6 @@ export function SorterPage({
                 type="file"
                 multiple
                 accept="audio/*"
-                // @ts-expect-error webkitdirectory is supported in Chromium/Safari
                 webkitdirectory=""
                 onChange={handleFallbackFiles}
                 className="hidden"
@@ -1024,7 +990,7 @@ export function SorterPage({
                 <h2 className="text-base font-bold text-white">
                   {t(lang, 'Connect Google Drive (OAuth 2.0)', 'Google Drive Connect Karein')}
                 </h2>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[#D4A5B0]">
                   {t(
                     lang,
                     '100% client-side Drive API v3. Browse Drive folders, scan audio files, create Novex/PPL folders & move/copy with Undo!',
@@ -1034,7 +1000,7 @@ export function SorterPage({
               </div>
               <button
                 onClick={() => setShowGoogleGuide(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
                 {t(lang, 'Setup Guide (Free)', 'Setup Guide (Free)')}
@@ -1047,7 +1013,7 @@ export function SorterPage({
                   value={settings.googleClientId}
                   onChange={(e) => onUpdateSettings({ googleClientId: e.target.value })}
                   placeholder="xxxxxxxxxxxx.apps.googleusercontent.com"
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none md:text-sm"
+                  className="flex-1 rounded-xl border border-[#8B3A4A] bg-[#3D1020]/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none md:text-sm"
                 />
                 <button
                   disabled={busy}
@@ -1065,7 +1031,7 @@ export function SorterPage({
                     <CheckCircle2 className="mr-1 h-4 w-4 text-emerald-400" />
                     {driveBreadcrumb.map((bc, idx) => (
                       <span key={bc.id} className="inline-flex items-center gap-1">
-                        {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-400" />}
+                        {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#D4A5B0]" />}
                         <button
                           onClick={() => handleBreadcrumbClick(idx)}
                           className="hover:underline font-semibold"
@@ -1078,7 +1044,7 @@ export function SorterPage({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => loadFoldersFor(googleToken, currentDriveFolder.id)}
-                      className="rounded-lg bg-slate-900/60 p-1.5 text-slate-200 hover:bg-slate-800"
+                      className="rounded-lg bg-[#5C1A2E]/60 p-1.5 text-[#F5E6EA] hover:bg-[#6B1F2A]"
                       title="Refresh folders"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${loadingFolders ? 'animate-spin' : ''}`} />
@@ -1088,7 +1054,7 @@ export function SorterPage({
                         setGoogleToken('');
                         setDriveFolders([]);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900/60 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#5C1A2E]/60 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
                     >
                       <LogOut className="h-3 w-3" />
                       {t(lang, 'Disconnect', 'Logout')}
@@ -1096,15 +1062,14 @@ export function SorterPage({
                   </div>
                 </div>
 
-                {/* Folder Browser Grid */}
-                <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-2 scrollbar-thin">
+                <div className="max-h-48 overflow-y-auto rounded-xl border border-[#7B2D3B] bg-[#3D1020]/60 p-2 scrollbar-thin">
                   {loadingFolders ? (
-                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-400">
+                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#D4A5B0]">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       {t(lang, 'Loading Drive folders...', 'Drive folders load ho rahe hain...')}
                     </div>
                   ) : driveFolders.length === 0 ? (
-                    <div className="py-5 text-center text-xs text-slate-400">
+                    <div className="py-5 text-center text-xs text-[#D4A5B0]">
                       {t(
                         lang,
                         'No subfolders inside here. Tap "Scan This Folder" below to scan songs directly!',
@@ -1117,7 +1082,7 @@ export function SorterPage({
                         <button
                           key={f.id}
                           onClick={() => handleEnterDriveFolder(f)}
-                          className="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-slate-900/80 px-3 py-2 text-left text-xs font-medium text-slate-200 transition hover:border-sky-500/40 hover:bg-slate-800"
+                          className="flex items-center gap-2 rounded-lg border border-[#7B2D3B]/80 bg-[#5C1A2E]/80 px-3 py-2 text-left text-xs font-medium text-[#F5E6EA] transition hover:border-rose-500/40 hover:bg-[#6B1F2A]"
                         >
                           <Folder className="h-4 w-4 shrink-0 text-amber-300" />
                           <span className="truncate">{f.name}</span>
@@ -1131,7 +1096,7 @@ export function SorterPage({
                   <button
                     disabled={busy}
                     onClick={handleScanGoogleDrive}
-                    className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 hover:bg-sky-400 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 hover:bg-sky-400 disabled:opacity-50"
                   >
                     <Search className="h-4 w-4" />
                     {t(
@@ -1167,7 +1132,7 @@ export function SorterPage({
               <h2 className="text-base font-bold text-white">
                 {t(lang, 'Try Demo DJ Playlist (16 Real Indian Songs)', 'Demo DJ Playlist Try Karein (16 Songs)')}
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#D4A5B0]">
                 {t(
                   lang,
                   'Test automatic classification across Saregama, Zee, YRF, Tips, T-Series, Sony, Universal, Warner, Mashups & Royalty-Free without logging in.',
@@ -1186,12 +1151,11 @@ export function SorterPage({
         )}
       </section>
 
-      {/* Progress / Status Messages */}
       {busy && (
-        <div className="glass-card rounded-2xl border-indigo-500/40 p-4">
+        <div className="glass-card rounded-2xl border-amber-500/40 p-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3 text-xs font-semibold text-indigo-200">
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-300" />
+            <div className="flex min-w-0 items-center gap-3 text-xs font-semibold text-amber-200">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-300" />
               <span className="truncate">{progressText || t(lang, 'Working...', 'Kaam chal raha hai...')}</span>
             </div>
             {lookupAbortRef.current && (
@@ -1205,9 +1169,9 @@ export function SorterPage({
             )}
           </div>
           {progressPct !== null && (
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#6B1F2A]">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-sky-400 transition-all duration-200"
+                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-sky-400 transition-all duration-200"
                 style={{ width: `${Math.min(100, progressPct)}%` }}
               />
             </div>
@@ -1229,20 +1193,18 @@ export function SorterPage({
         </div>
       )}
 
-      {/* PREVIEW & SORT WORKSPACE */}
       {tracks.length > 0 && (
         <section className="space-y-4">
-          {/* Summary Pills (Clickable Filters) */}
           <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
             <button
               onClick={() => setFilterCat('all')}
               className={`rounded-xl border px-3 py-2.5 text-left transition ${
                 filterCat === 'all'
-                  ? 'border-indigo-500/60 bg-indigo-500/20'
-                  : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+                  ? 'border-amber-500/60 bg-amber-500/20'
+                  : 'border-[#7B2D3B] bg-[#5C1A2E]/70 hover:border-[#8B3A4A]'
               }`}
             >
-              <div className="text-[11px] font-medium text-slate-400">{t(lang, 'All Songs', 'Sabhi')}</div>
+              <div className="text-[11px] font-medium text-[#D4A5B0]">{t(lang, 'All Songs', 'Sabhi')}</div>
               <div className="text-lg font-extrabold text-white">{tracks.length}</div>
             </button>
             {(['novex', 'ppl', 'verify', 'royalty_free', 'unknown'] as LicenseCategory[]).map((cat) => {
@@ -1254,7 +1216,7 @@ export function SorterPage({
                   className={`rounded-xl border px-3 py-2.5 text-left transition ${
                     filterCat === cat
                       ? `${meta.borderClass} ${meta.bgSoftClass}`
-                      : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+                      : 'border-[#7B2D3B] bg-[#5C1A2E]/70 hover:border-[#8B3A4A]'
                   }`}
                 >
                   <div className={`text-[11px] font-semibold ${meta.colorClass}`}>
@@ -1266,14 +1228,13 @@ export function SorterPage({
             })}
           </div>
 
-          {/* Action Bar (Safe Preview -> Choose Copy/Move -> Execute) */}
-          <div className="glass-card flex flex-col gap-4 rounded-2xl border-indigo-500/30 p-4 md:flex-row md:items-center md:justify-between">
+          <div className="glass-card flex flex-col gap-4 rounded-2xl border-amber-500/30 p-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
               <div className="text-xs font-bold text-white">
-                {t(lang, 'Source:', 'Source:')} <span className="text-indigo-300">{sourceName}</span>
+                {t(lang, 'Source:', 'Source:')} <span className="text-amber-300">{sourceName}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="text-slate-400">{t(lang, 'Action:', 'Action chunein:')}</span>
+                <span className="text-[#D4A5B0]">{t(lang, 'Action:', 'Action chunein:')}</span>
                 <button
                   onClick={() => {
                     setAction('copy');
@@ -1282,11 +1243,11 @@ export function SorterPage({
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
                     action === 'copy'
                       ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                      : 'border-[#8B3A4A] bg-[#5C1A2E] text-[#D4A5B0]'
                   }`}
                 >
                   <Copy className="h-3 w-3" />
-                  {t(lang, 'Copy (Safe)', 'Copy (Safe)')}
+                  {t(lang, 'Copy', 'Copy')}
                 </button>
                 <button
                   onClick={() => {
@@ -1295,260 +1256,202 @@ export function SorterPage({
                   }}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
                     action === 'move'
-                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                      ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
+                      : 'border-[#8B3A4A] bg-[#5C1A2E] text-[#D4A5B0]'
                   }`}
                 >
                   <MoveRight className="h-3 w-3" />
                   {t(lang, 'Move', 'Move')}
                 </button>
-                <span className="text-[11px] text-slate-400">
-                  ({selectedTracks.length} {t(lang, 'selected', 'selected')})
-                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                disabled={busy}
-                onClick={toggleAutoReverify}
-                role="switch"
-                aria-checked={settings.autoReverify}
-                title="When ON, app re-verifies songs freshly on internet reconnect (and right now if online)"
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
-                  settings.autoReverify
-                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                    : 'border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700'
-                }`}
-              >
-                <span
-                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition ${
-                    settings.autoReverify ? 'bg-emerald-500' : 'bg-slate-600'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
-                      settings.autoReverify ? 'translate-x-3.5' : 'translate-x-0.5'
-                    }`}
-                  />
-                </span>
-                {t(
-                  lang,
-                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`,
-                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`
-                )}
-              </button>
-
-              <button
-                disabled={busy}
-                onClick={() => handleOnlineLookup('unknown', true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
-                title="Look up real record labels online for Unknown songs via iTunes India (Free)"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {t(lang, `Auto-ID Unknown (${counts.unknown})`, `Unknown Dhoondhein (${counts.unknown})`)}
-              </button>
-
-              <button
-                disabled={busy}
-                onClick={() => handleOnlineLookup('all', true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-50"
-                title="Double-check ALL tracks against Apple/iTunes India copyright records"
-              >
-                <Search className="h-3.5 w-3.5" />
-                {t(lang, 'Re-verify All Fresh', 'Sabhi Dobara Verify')}
-              </button>
-
-              <button
-                onClick={handleRematchAll}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                {t(lang, 'Re-match', 'Dobara Match')}
-              </button>
-
-              <button
-                onClick={() =>
-                  downloadTextFile(
-                    `SurLicense_Report_${new Date().toISOString().slice(0, 10)}.csv`,
-                    buildLicenseReportCsv(tracks, settings.folderNames),
-                    'text/csv'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
-                CSV
-              </button>
-
-              {tracks[0]?.source === 'local' && tracks.some((tr) => tr.file) && (
-                <button
-                  disabled={busy || selectedTracks.length === 0}
-                  onClick={handleDownloadZip}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/15 px-3 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-500/25 disabled:opacity-50"
-                >
-                  <FileArchive className="h-3.5 w-3.5" />
-                  ZIP
-                </button>
-              )}
-
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 disabled={busy || selectedTracks.length === 0}
                 onClick={handleExecuteSort}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-500/25 transition hover:brightness-110 disabled:opacity-50"
               >
-                <Download className="h-3.5 w-3.5" />
-                {tracks[0]?.source === 'demo'
-                  ? t(lang, 'Preview Sort Result', 'Demo Sort Chalayein')
-                  : action === 'move'
-                    ? t(lang, `Move (${selectedTracks.length})`, `Move Karein (${selectedTracks.length})`)
-                    : t(lang, `Copy (${selectedTracks.length})`, `Copy Karein (${selectedTracks.length})`)}
+                <FolderPlus className="h-4 w-4" />
+                {t(lang, 'Sort Selected', 'Selected Sort Karein')} ({selectedTracks.length})
+              </button>
+              <button
+                disabled={busy || selectedTracks.length === 0}
+                onClick={handleDownloadZip}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
+              >
+                <Download className="h-4 w-4 text-amber-300" />
+                {t(lang, 'Download ZIP', 'ZIP Download')}
+              </button>
+              <button
+                disabled={busy}
+                onClick={handleRematchAll}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
+              >
+                <RefreshCw className="h-4 w-4 text-amber-300" />
+                {t(lang, 'Re-match All', 'Sabhi Re-match')}
               </button>
             </div>
           </div>
 
-          {/* Search inside Preview */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative flex-1 min-w-[220px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t(lang, 'Filter scanned songs...', 'Scanned gaano me khojein...')}
-                className="w-full rounded-xl border border-slate-800 bg-slate-900/70 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-300">
-              <input
-                type="checkbox"
-                checked={visibleTracks.length > 0 && visibleTracks.every((v) => v.selected)}
-                onChange={(e) => toggleSelectVisible(e.target.checked)}
-                className="rounded border-slate-600 bg-slate-900 accent-indigo-500"
-              />
-              {t(lang, 'Select all visible', 'Sabhi select karein')}
-            </label>
-          </div>
-
-          {/* Preview Track Table / Responsive Cards */}
-          <div className="glass-card overflow-hidden rounded-2xl">
-            <div className="divide-y divide-slate-800/80">
-              {visibleTracks.map((tr) => (
-                <div
-                  key={tr.id}
-                  className="flex flex-col gap-3 p-3.5 transition hover:bg-slate-800/30 md:flex-row md:items-center md:justify-between md:px-4"
-                >
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={tr.selected}
-                      onChange={(e) =>
-                        setTracks((prev) =>
-                          prev.map((x) =>
-                            x.id === tr.id ? { ...x, selected: e.target.checked } : x
-                          )
-                        )
-                      }
-                      className="mt-1 rounded border-slate-600 bg-slate-900 accent-indigo-500"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-white">
-                        {tr.fileName}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
-                        <span>{formatSize(tr.size)}</span>
-                        {tr.metadata.artist && <span>• {tr.metadata.artist}</span>}
-                        {tr.metadata.publisher && (
-                          <span className="text-amber-300/90">• Tag: {tr.metadata.publisher}</span>
-                        )}
-                        {!tr.metadata.publisher && tr.metadata.copyright && (
-                          <span className="text-amber-300/90">• {tr.metadata.copyright}</span>
-                        )}
-                        {tr.onlineLookup?.copyright && (
-                          <span className="text-emerald-300 font-medium">
-                            • Online: {tr.onlineLookup.copyright}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-semibold uppercase ${
-                            tr.confidence === 'high'
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : tr.confidence === 'manual'
-                                ? 'bg-indigo-500/20 text-indigo-300'
-                                : tr.confidence === 'medium'
-                                  ? 'bg-amber-500/15 text-amber-300'
-                                  : 'bg-slate-700/60 text-slate-300'
-                          }`}
-                        >
-                          {tr.confidence}
-                        </span>
-                        <span className="truncate text-slate-400">{tr.matchedBy}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2 pl-7 md:pl-0">
-                    <CategoryBadge category={tr.assignedCategory} lang={lang} />
-                    <select
-                      value={tr.assignedCategory}
-                      onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
-                      aria-label="Override license folder"
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-indigo-500 focus:outline-none"
-                    >
-                      <option value="novex">→ {settings.folderNames.novex}</option>
-                      <option value="ppl">→ {settings.folderNames.ppl}</option>
-                      <option value="verify">→ {settings.folderNames.verify}</option>
-                      <option value="royalty_free">→ {settings.folderNames.royalty_free}</option>
-                      <option value="unknown">→ {settings.folderNames.unknown}</option>
-                    </select>
-                  </div>
-                </div>
-              ))}
-              {visibleTracks.length === 0 && (
-                <div className="p-8 text-center text-xs text-slate-400">
-                  {t(lang, 'No tracks match your filter.', 'Is filter me koi gaana nahi hai.')}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* EXECUTION RESULTS LOG */}
-      {results.length > 0 && (
-        <section className="glass-card rounded-2xl p-5">
-          <h2 className="mb-3 text-sm font-bold text-white">
-            {t(lang, 'Sort Execution Log', 'Sort Execution Report')} ({results.length})
-          </h2>
-          <div className="max-h-72 space-y-1.5 overflow-y-auto scrollbar-thin">
-            {results.map((r, i) => (
-              <div
-                key={`${r.trackId}-${i}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs"
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#D4A5B0]">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => toggleSelectVisible(true)}
+                className="rounded-lg bg-[#5C1A2E]/80 px-2.5 py-1 font-semibold text-[#F5E6EA] hover:bg-[#6B1F2A]"
               >
-                <div className="min-w-0 flex-1">
-                  <span className="font-semibold text-slate-100">{r.fileName}</span>
-                  <div className="text-[11px] text-slate-400">{r.message}</div>
-                </div>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    r.status === 'success'
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : r.status === 'skipped'
-                        ? 'bg-amber-500/15 text-amber-300'
-                        : 'bg-rose-500/15 text-rose-300'
-                  }`}
-                >
-                  {r.status}
-                </span>
-              </div>
-            ))}
+                {t(lang, 'Select Visible', 'Visible Select')}
+              </button>
+              <button
+                onClick={() => toggleSelectVisible(false)}
+                className="rounded-lg bg-[#5C1A2E]/80 px-2.5 py-1 font-semibold text-[#F5E6EA] hover:bg-[#6B1F2A]"
+              >
+                {t(lang, 'Deselect Visible', 'Visible Deselect')}
+              </button>
+            </div>
+            <div>
+              {t(lang, 'Showing', 'Dikhaye ja rahe hain')} {visibleTracks.length} / {tracks.length}
+            </div>
           </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-[#7B2D3B] bg-[#3D1020]/60 scrollbar-thin">
+            <table className="min-w-full text-xs">
+              <thead className="bg-[#5C1A2E]/80 text-[#E8C9D2]">
+                <tr>
+                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Sel', 'Sel')}</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'File Name', 'File Name')}</th>
+                  <th className="hidden px-3 py-2.5 text-left font-semibold md:table-cell">{t(lang, 'Artist / Title', 'Artist / Title')}</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Category', 'Category')}</th>
+                  <th className="hidden px-3 py-2.5 text-left font-semibold sm:table-cell">{t(lang, 'Matched By', 'Kaise Mila')}</th>
+                  <th className="hidden px-3 py-2.5 text-left font-semibold lg:table-cell">{t(lang, 'Size', 'Size')}</th>
+                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Override', 'Override')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#7B2D3B]/60">
+                {visibleTracks.map((tr) => {
+                  const meta = CATEGORY_META[tr.assignedCategory];
+                  return (
+                    <tr key={tr.id} className="hover:bg-[#5C1A2E]/40">
+                      <td className="px-3 py-2.5">
+                        <input
+                          type="checkbox"
+                          checked={tr.selected}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setTracks((prev) =>
+                              prev.map((item) =>
+                                item.id === tr.id ? { ...item, selected: checked } : item
+                              )
+                            );
+                          }}
+                          className="rounded border-[#9B4A5A] bg-[#5C1A2E] accent-amber-500"
+                        />
+                      </td>
+                      <td className="max-w-[200px] px-3 py-2.5">
+                        <div className="truncate font-medium text-[#FDF2F8]" title={tr.fileName}>
+                          {tr.fileName}
+                        </div>
+                        <div className="truncate text-[10px] text-[#D4A5B0] md:hidden">
+                          {tr.metadata.artist || tr.metadata.title || '—'}
+                        </div>
+                      </td>
+                      <td className="hidden max-w-[180px] px-3 py-2.5 md:table-cell">
+                        <div className="truncate text-[#F5E6EA]">{tr.metadata.artist || '—'}</div>
+                        <div className="truncate text-[10px] text-[#D4A5B0]">{tr.metadata.title || '—'}</div>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.borderClass} ${meta.bgSoftClass} ${meta.colorClass}`}>
+                          {lang === 'hi' ? meta.shortHi : meta.shortEn}
+                        </span>
+                      </td>
+                      <td className="hidden px-3 py-2.5 sm:table-cell">
+                        <span className="text-[#D4A5B0]">{tr.matchedBy || '—'}</span>
+                      </td>
+                      <td className="hidden px-3 py-2.5 lg:table-cell">
+                        <span className="text-[#D4A5B0]">{formatSize(tr.size)}</span>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <select
+                          value={tr.assignedCategory}
+                          onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
+                          className="rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2 py-1 text-[11px] text-[#F5E6EA] focus:border-amber-500 focus:outline-none"
+                        >
+                          <option value="novex">Novex</option>
+                          <option value="ppl">PPL</option>
+                          <option value="verify">Verify</option>
+                          <option value="royalty_free">Royalty-Free</option>
+                          <option value="unknown">Unknown</option>
+                        </select>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {results.length > 0 && (
+            <div className="glass-card rounded-2xl p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#E8C9D2]">
+                  {t(lang, 'Sort Results', 'Sort Results')}
+                </div>
+                <button
+                  onClick={() => setResults([])}
+                  className="rounded-lg bg-[#5C1A2E]/80 px-2 py-1 text-[11px] font-semibold text-[#D4A5B0] hover:bg-[#6B1F2A]"
+                >
+                  {t(lang, 'Clear', 'Clear')}
+                </button>
+              </div>
+              <div className="max-h-48 overflow-y-auto scrollbar-thin">
+                <table className="min-w-full text-xs">
+                  <thead className="bg-[#5C1A2E]/80 text-[#E8C9D2]">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-semibold">Status</th>
+                      <th className="px-3 py-2 text-left font-semibold">File</th>
+                      <th className="px-3 py-2 text-left font-semibold">Target Folder</th>
+                      <th className="px-3 py-2 text-left font-semibold">Message</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#7B2D3B]/60">
+                    {results.map((r, idx) => (
+                      <tr key={`${r.trackId}-${idx}`}>
+                        <td className="px-3 py-2">
+                          {r.status === 'success' ? (
+                            <span className="text-emerald-300">✓</span>
+                          ) : r.status === 'error' ? (
+                            <span className="text-rose-300">✗</span>
+                          ) : (
+                            <span className="text-amber-300">•</span>
+                          )}
+                        </td>
+                        <td className="max-w-[150px] truncate px-3 py-2 text-[#F5E6EA]">{r.fileName}</td>
+                        <td className="px-3 py-2 text-[#D4A5B0]">{r.targetFolder}</td>
+                        <td className="px-3 py-2 text-[#D4A5B0]">{r.message}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
-      <GoogleSetupModal open={showGoogleGuide} onClose={() => setShowGoogleGuide(false)} lang={lang} />
+      {tracks.length === 0 && !busy && (
+        <div className="glass-card rounded-2xl p-8 text-center">
+          <FolderOpen className="mx-auto h-12 w-12 text-[#8B3A4A]" />
+          <p className="mt-3 text-sm font-medium text-[#D4A5B0]">
+            {t(
+              lang,
+              'No songs scanned yet. Select a folder above or try the Demo Playlist!',
+              'Abhi tak koi gaana scan nahi hua. Upar se folder chunein ya Demo Playlist try karein!'
+            )}
+          </p>
+        </div>
+      )}
+
+      <GoogleSetupModal open={showGoogleGuide} onClose={() => setShowGoogleGuide(false)} />
     </div>
   );
 }
