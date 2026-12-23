@@ -42,8 +42,8 @@ export function DashboardPage({
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-[#161E36] via-[#11172A] to-[#0D1322] p-6 shadow-2xl md:p-8">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
+      <section className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-br from-[#161E36] via-[#11172A] to-[#0D1322] p-6 shadow-2xl md:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl" />
 
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
@@ -63,7 +63,7 @@ export function DashboardPage({
                 'Novex aur PPL Gaane Apne Aap Alag Folder Me Sort Karein.'
               )}
             </h1>
-            <p className="text-sm leading-relaxed text-slate-300 md:text-base">
+            <p className="text-sm leading-relaxed text-[#E8C9D2] md:text-base">
               {t(
                 lang,
                 'Learn every rule about Novex, PPL, IPRS & Section 52(1)(za) — then scan your Google Drive or device folder and neatly organize tracks into separate license folders with safe preview first.',
@@ -73,21 +73,21 @@ export function DashboardPage({
             <div className="flex flex-wrap gap-3 pt-1">
               <button
                 onClick={() => onStartSorter('local')}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:brightness-110"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-amber-500/25 transition hover:brightness-110"
               >
                 <FolderOpen className="h-4 w-4" />
                 {t(lang, 'Scan Local Folder', 'Local Folder Scan Karein')}
               </button>
               <button
                 onClick={() => onStartSorter('gdrive')}
-                className="inline-flex items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2.5 text-sm font-semibold text-sky-200 transition hover:bg-sky-500/20"
+                className="inline-flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20"
               >
                 <Cloud className="h-4 w-4" />
                 {t(lang, 'Connect Google Drive', 'Google Drive Connect')}
               </button>
               <button
                 onClick={() => onStartSorter('demo')}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/70 px-4 py-2.5 text-sm font-semibold text-[#F5E6EA] transition hover:bg-[#7B2D3B]"
               >
                 <FolderSync className="h-4 w-4 text-amber-300" />
                 {t(lang, 'Try Demo', 'Demo Try Karein')}
@@ -98,15 +98,15 @@ export function DashboardPage({
           {!isStandalone && (
             <button
               onClick={onOpenInstall}
-              className="group flex shrink-0 flex-col items-center gap-2 rounded-2xl border border-slate-700/70 bg-slate-900/70 px-5 py-4 text-center transition hover:border-indigo-500/50 hover:bg-slate-800/80 md:w-48"
+              className="group flex shrink-0 flex-col items-center gap-2 rounded-2xl border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 px-5 py-4 text-center transition hover:border-amber-500/50 hover:bg-[#6B1F2A]/80 md:w-48"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 transition group-hover:scale-105">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300 transition group-hover:scale-105">
                 <Download className="h-5 w-5" />
               </div>
               <div className="text-xs font-bold text-white">
                 {t(lang, 'Install on Phone & PC', 'Mobile & Laptop Install')}
               </div>
-              <div className="text-[11px] text-slate-400">
+              <div className="text-[11px] text-[#D4A5B0]">
                 {t(lang, 'PWA • Works Offline', 'PWA • Offline Ready')}
               </div>
             </button>
@@ -119,28 +119,28 @@ export function DashboardPage({
         <div className="glass-card rounded-2xl p-4">
           <div className="text-xs font-medium text-amber-300">Novex Entries</div>
           <div className="mt-1.5 text-2xl font-extrabold text-white">{novexCount}</div>
-          <div className="mt-1 text-[11px] text-slate-400">Saregama, Zee, YRF, Tips...</div>
+          <div className="mt-1 text-[11px] text-[#D4A5B0]">Saregama, Zee, YRF, Tips...</div>
         </div>
         <div className="glass-card rounded-2xl p-4">
-          <div className="text-xs font-medium text-sky-300">PPL Entries</div>
+          <div className="text-xs font-medium text-rose-300">PPL Entries</div>
           <div className="mt-1.5 text-2xl font-extrabold text-white">{pplCount}</div>
-          <div className="mt-1 text-[11px] text-slate-400">T-Series, Sony, Ishtar, UMG...</div>
+          <div className="mt-1 text-[11px] text-[#D4A5B0]">T-Series, Sony, Ishtar, UMG...</div>
         </div>
         <div className="glass-card rounded-2xl p-4">
           <div className="text-xs font-medium text-emerald-300">
             {t(lang, 'Live Song Lookup', 'Live Label Lookup')}
           </div>
           <div className="mt-1.5 text-2xl font-extrabold text-white">FREE</div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-1 text-[11px] text-[#D4A5B0]">
             {t(lang, 'iTunes India label finder', 'Har Indian gaane ka label')}
           </div>
         </div>
         <div className="glass-card rounded-2xl p-4">
-          <div className="text-xs font-medium text-indigo-300">
+          <div className="text-xs font-medium text-amber-300">
             {t(lang, 'Total DB Rules', 'Total DB Rules')}
           </div>
           <div className="mt-1.5 text-2xl font-extrabold text-white">{labels.length}</div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-1 text-[11px] text-[#D4A5B0]">
             {customCount} custom • {totalSorted} scanned
           </div>
         </div>
@@ -152,12 +152,12 @@ export function DashboardPage({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <CategoryBadge category="novex" lang={lang} full />
-              <span className="text-[11px] font-medium text-slate-400">novex.in</span>
+              <span className="text-[11px] font-medium text-[#D4A5B0]">novex.in</span>
             </div>
             <h2 className="text-lg font-bold text-white">
               {t(lang, 'Novex Communications', 'Novex Communications')}
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#E8C9D2]">
               {t(
                 lang,
                 'Covers public performance rights for Saregama (shifted from PPL), Zee Music Company, YRF, Tips Music, Shemaroo, Veena Music & partner labels.',
@@ -184,16 +184,16 @@ export function DashboardPage({
           </button>
         </div>
 
-        <div className="glass-card flex flex-col justify-between rounded-2xl p-5 border-sky-500/25">
+        <div className="glass-card flex flex-col justify-between rounded-2xl p-5 border-rose-500/25">
           <div>
             <div className="mb-3 flex items-center justify-between">
               <CategoryBadge category="ppl" lang={lang} full />
-              <span className="text-[11px] font-medium text-slate-400">pplindia.org</span>
+              <span className="text-[11px] font-medium text-[#D4A5B0]">pplindia.org</span>
             </div>
             <h2 className="text-lg font-bold text-white">
               {t(lang, 'PPL India', 'Phonographic Performance Ltd (PPL)')}
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#E8C9D2]">
               {t(
                 lang,
                 'Collective organization managing 1.04+ crore songs across 540+ labels including T-Series, Sony Music, Universal, Warner, Times Music & Speed Records.',
@@ -204,7 +204,7 @@ export function DashboardPage({
               {['T-Series', 'Sony Music', 'Universal', 'Warner', 'Times', 'Aditya'].map((lbl) => (
                 <span
                   key={lbl}
-                  className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-200"
+                  className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-200"
                 >
                   {lbl}
                 </span>
@@ -213,7 +213,7 @@ export function DashboardPage({
           </div>
           <button
             onClick={() => onNavigate('guide')}
-            className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 hover:text-sky-200"
+            className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-300 hover:text-rose-200"
           >
             {t(lang, 'View full PPL details', 'Poori PPL jaankari dekhein')}
             <ArrowRight className="h-3.5 w-3.5" />
@@ -224,7 +224,7 @@ export function DashboardPage({
       {/* Important Key Warning Card */}
       <section className="flex items-start gap-3 rounded-2xl border border-purple-500/30 bg-purple-500/10 p-4">
         <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-purple-300" />
-        <div className="space-y-1 text-xs leading-relaxed text-slate-200">
+        <div className="space-y-1 text-xs leading-relaxed text-[#F5E6EA]">
           <div className="font-bold text-purple-200">
             {t(
               lang,
@@ -232,7 +232,7 @@ export function DashboardPage({
               'Zaroori Baat: PPL, Novex aur IPRS 3 Alag Licence Hain!'
             )}
           </div>
-          <p className="text-slate-300">
+          <p className="text-[#E8C9D2]">
             {t(
               lang,
               'Holding a PPL license does NOT allow playing Novex labels (and vice versa). Additionally, neither covers underlying lyrics/compositions, which fall under IPRS. Always verify final tracks on official portals before commercial events.',
@@ -246,7 +246,7 @@ export function DashboardPage({
       <section className="grid gap-3 md:grid-cols-3">
         <button
           onClick={() => onNavigate('guide')}
-          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-indigo-500/40"
+          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-amber-500/40"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
             <BookOpen className="h-5 w-5" />
@@ -255,7 +255,7 @@ export function DashboardPage({
             <div className="text-sm font-bold text-white">
               {t(lang, 'Complete License Guide', 'Poori Licence Guide')}
             </div>
-            <div className="truncate text-xs text-slate-400">
+            <div className="truncate text-xs text-[#D4A5B0]">
               {t(lang, 'Novex vs PPL, Sec 52(1)(za), FAQs', 'Comparison, Shaadi Rule & FAQs')}
             </div>
           </div>
@@ -263,16 +263,16 @@ export function DashboardPage({
 
         <button
           onClick={() => onNavigate('database')}
-          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-indigo-500/40"
+          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-amber-500/40"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
             <Database className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-white">
               {t(lang, 'Search & Import Labels', 'Labels Search & CSV Upload')}
             </div>
-            <div className="truncate text-xs text-slate-400">
+            <div className="truncate text-xs text-[#D4A5B0]">
               {t(lang, 'Add your own rules or CSV list', 'Apni CSV/JSON list upload karein')}
             </div>
           </div>
@@ -280,7 +280,7 @@ export function DashboardPage({
 
         <button
           onClick={() => onStartSorter('local')}
-          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-indigo-500/40"
+          className="glass-card flex items-center gap-3.5 rounded-2xl p-4 text-left transition hover:border-amber-500/40"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
             <HardDrive className="h-5 w-5" />
@@ -289,7 +289,7 @@ export function DashboardPage({
             <div className="text-sm font-bold text-white">
               {t(lang, 'Auto-Separate Folders', 'Gaane Folder Me Alag Karein')}
             </div>
-            <div className="truncate text-xs text-slate-400">
+            <div className="truncate text-xs text-[#D4A5B0]">
               {t(lang, 'Preview first, then Move / Copy', 'Pehle Preview, phir Move / Copy')}
             </div>
           </div>
@@ -300,7 +300,7 @@ export function DashboardPage({
       {history.length > 0 && (
         <section className="glass-card rounded-2xl p-5">
           <div className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-            <History className="h-4 w-4 text-indigo-300" />
+            <History className="h-4 w-4 text-amber-300" />
             {t(lang, 'Recent Scan History', 'Pichhle Scans')}
           </div>
           <div className="divide-y divide-slate-800/80">
@@ -310,8 +310,8 @@ export function DashboardPage({
                 className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
               >
                 <div>
-                  <div className="font-semibold text-slate-100">{h.sourceName}</div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="font-semibold text-[#FDF2F8]">{h.sourceName}</div>
+                  <div className="text-[11px] text-[#D4A5B0]">
                     {new Date(h.timestamp).toLocaleString()} • {h.source.toUpperCase()}
                     {h.actionSummary ? ` • ${h.actionSummary}` : ''}
                   </div>
@@ -320,7 +320,7 @@ export function DashboardPage({
                   <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-semibold text-amber-300">
                     N: {h.counts.novex}
                   </span>
-                  <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">
+                  <span className="rounded-md bg-rose-500/15 px-2 py-0.5 font-semibold text-rose-300">
                     P: {h.counts.ppl}
                   </span>
                   <span className="rounded-md bg-purple-500/15 px-2 py-0.5 font-semibold text-purple-300">
