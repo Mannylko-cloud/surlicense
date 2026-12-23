@@ -5,8 +5,6 @@ import {
   FolderSync,
   Globe,
   Home,
-  ListMusic,
-  Mic,
   Music,
   ScanLine,
   ShieldCheck,
@@ -34,13 +32,11 @@ const NAV_ITEMS: Array<{
   labelHi: string;
 }> = [
   { id: 'dashboard', icon: Home, labelEn: 'Home', labelHi: 'Home' },
-  { id: 'categories', icon: ListMusic, labelEn: 'Song Categories', labelHi: 'Song Categories' },
   { id: 'sorter', icon: FolderSync, labelEn: 'Drive Sorter', labelHi: 'Sorter' },
   { id: 'guide', icon: BookOpen, labelEn: 'License Guide', labelHi: 'Guide' },
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
   { id: 'analyse', icon: ScanLine, labelEn: 'Analyse', labelHi: 'Analyse' },
   { id: 'bpm', icon: Music, labelEn: 'BPM & Key', labelHi: 'BPM & Key' },
-  { id: 'livebpm', icon: Mic, labelEn: 'Live BPM', labelHi: 'Live BPM' },
 ];
 
 export function Layout({
@@ -67,18 +63,18 @@ export function Layout({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#0B0F19] text-slate-100 md:flex">
+    <div className="min-h-screen bg-[#4A1525] text-[#FDF2F8] md:flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-800/80 md:bg-[#0E1321]/95">
+      <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-[#7B2D3B]/80 md:bg-[#5C1A2E]/95">
         <div className="flex items-center gap-3 px-5 py-6">
           <img
             src="./icon.svg"
             alt="SurLicense"
-            className="h-10 w-10 rounded-xl shadow-lg shadow-indigo-500/20"
+            className="h-10 w-10 rounded-xl shadow-lg shadow-amber-500/20"
           />
           <div>
             <div className="text-base font-extrabold tracking-tight text-white">SurLicense</div>
-            <div className="text-[11px] font-medium text-slate-400">
+            <div className="text-[11px] font-medium text-[#D4A5B0]">
               Novex &amp; PPL Suite
             </div>
           </div>
@@ -94,27 +90,27 @@ export function Layout({
                 onClick={() => onChangeTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-indigo-500/25 to-sky-500/15 text-white ring-1 ring-indigo-500/40'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
+                    ? 'bg-gradient-to-r from-amber-500/25 to-rose-500/15 text-white ring-1 ring-amber-500/40'
+                    : 'text-[#D4A5B0] hover:bg-[#6B1F2A]/60 hover:text-[#FDF2F8]'
                 }`}
               >
-                <Icon className={`h-4.5 w-4.5 ${active ? 'text-indigo-300' : 'text-slate-400'}`} />
+                <Icon className={`h-4.5 w-4.5 ${active ? 'text-amber-300' : 'text-[#D4A5B0]'}`} />
                 <span>{t(lang, item.labelEn, item.labelHi)}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="space-y-2.5 border-t border-slate-800/80 p-4">
+        <div className="space-y-2.5 border-t border-[#7B2D3B]/80 p-4">
           <button
             onClick={onToggleLang}
-            className="flex w-full items-center justify-between rounded-xl border border-slate-700/70 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-indigo-500/40 hover:bg-slate-800"
+            className="flex w-full items-center justify-between rounded-xl border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 px-3 py-2 text-xs font-medium text-[#F5E6EA] transition hover:border-amber-500/40 hover:bg-[#6B1F2A]"
           >
             <span className="flex items-center gap-2">
-              <Globe className="h-3.5 w-3.5 text-indigo-300" />
+              <Globe className="h-3.5 w-3.5 text-amber-300" />
               {t(lang, 'Language', 'Bhasha')}
             </span>
-            <span className="rounded-md bg-indigo-500/20 px-2 py-0.5 font-semibold text-indigo-300">
+            <span className="rounded-md bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-300">
               {lang === 'hi' ? 'Hinglish' : 'EN'}
             </span>
           </button>
@@ -122,7 +118,7 @@ export function Layout({
           {!isStandalone && (
             <button
               onClick={onOpenInstall}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-3 py-2.5 text-xs font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:brightness-110"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-2.5 text-xs font-semibold text-white shadow-lg shadow-amber-500/20 transition hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" />
               {canPromptInstall
@@ -131,7 +127,7 @@ export function Layout({
             </button>
           )}
 
-          <div className="flex items-center gap-2 px-1 text-[11px] text-slate-500">
+          <div className="flex items-center gap-2 px-1 text-[11px] text-[#B88A96]">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500/80" />
             <span>{t(lang, 'Offline PWA Ready', 'Offline PWA Ready')}</span>
           </div>
@@ -139,34 +135,34 @@ export function Layout({
       </aside>
 
       {/* Main content area */}
-      <div className="flex min-h-screen flex-1 flex-col">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-800/80 bg-[#0B0F19]/90 px-4 py-3 backdrop-blur-md md:hidden">
-          <div className="flex items-center gap-2.5">
-            <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
-            <div>
-              <div className="text-sm font-extrabold leading-tight text-white">SurLicense</div>
-              <div className="text-[10px] text-slate-400">Novex &amp; PPL Sorter</div>
+      <div className="min-h-screen flex-1 flex-col md:flex-row">
+        <div className="flex-1 flex-col md:ml-64">
+          <header className="sticky top-0 z-z-30 flex items-center justify-between border-b border-[#7B2D3B]/80 bg-[#4A1525]/90 px-4 py-3 backdrop-blur-md md:hidden">
+            <div className="flex items-center gap-2.5">
+              <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
+              <div>
+                <div className="text-sm font-extrabold leading-tight text-white">SurLicense</div>
+                <div className="text-[10px] text-[#D4A5B0]">Novex &amp; PPL Sorter</div>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onToggleLang}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300"
-            >
-              <Globe className="h-3 w-3" />
-              {lang === 'hi' ? 'Hinglish' : 'EN'}
-            </button>
-            {!isStandalone && (
+            <div className="flex items-center gap-2">
               <button
-                onClick={onOpenInstall}
-                className="inline-flex items-center gap-1 rounded-lg bg-indigo-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                onClick={onToggleLang}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#8B3A4A] bg-[#5C‚Z+Š‹¬12E] px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
               >
-                <Download className="h-3 w-3" />
-                {t(lang, 'Install', 'Install')}
+                <Globe className="h-3 w-3" />
+                {lang === 'hi' ? 'Hinglish' : 'EN'}
               </button>
-            )}
+              {!isStandalone && (
+                <button
+                  onClick={onOpenInstall}
+                  className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                >
+                  <Download className="h-3 w-3" />
+                  {t(lang, 'Install', 'Install')}
+                </button>
+             )}
           </div>
         </header>
 
@@ -187,8 +183,8 @@ export function Layout({
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/90 bg-[#0E1321]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-8 gap-0.5">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#7B2D3B]/90 bg-[#5C1A2E]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
+        <div className="grid grid-cols-6 gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -196,11 +192,11 @@ export function Layout({
               <button
                 key={item.id}
                 onClick={() => onChangeTab(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[9px] font-semibold leading-tight transition ${
-                  active ? 'bg-indigo-500/15 text-indigo-300' : 'text-slate-400'
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+                  active ? 'bg-amber-500/15 text-amber-300' : 'text-[#D4A5B0]'
                 }`}
               >
-                <Icon className={`h-5 w-5 ${active ? 'text-indigo-300' : 'text-slate-400'}`} />
+                <Icon className={`h-5 w-5 ${active ? 'text-amber-300' : 'text-[#D4A5B0]'}`} />
                 <span>{t(lang, item.labelEn, item.labelHi)}</span>
               </button>
             );
