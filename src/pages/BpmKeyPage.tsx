@@ -16,10 +16,15 @@ import { CamelotChart } from '../components/CamelotChart';
 import {
   analyzeAudioFile,
   buildRenamedFileName,
+  MUSIC_STYLES,
+  musicStyleFolder,
+  musicStyleLabel,
+  moveLocalFileToFolder,
   RENAME_PATTERNS,
   renameLocalFile,
   type AnalysisConfidence,
   type AudioAnalysisResult,
+  type MusicStyleId,
   type RenamePattern,
 } from '../lib/audioAnalysis';
 import { isAudioFileName } from '../lib/audioTags';
@@ -36,6 +41,8 @@ interface BpmTrack {
   result?: AudioAnalysisResult;
   error?: string;
   renamed?: boolean;
+  styleMoved?: boolean;
+  styleOverride?: MusicStyleId;
 }
 
 interface Props {
@@ -119,7 +126,15 @@ export function BpmKeyPage({ lang }: Props) {
     }
     return 'original-key-tempo';
   });
-  const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern });
+  const [autoStyleFolder, setAutoStyleFolder] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('surlicense_auto_style_folders') === 'on';
+    } catch {
+      return false;
+    }
+  });
+  const [organizing, setOrganizing] = useState(false);
+  const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern, styleFolder: autoStyleFolder });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -140,14 +155,15 @@ export function BpmKeyPage({ lang }: Props) {
   }, []);
 
   useEffect(() => {
-    renameOptsRef.current = { auto: autoRename, pattern: renamePattern };
+    renameOptsRef.current = { auto: autoRename, pattern: renamePattern, styleFolder: autoStyleFolder };
     try {
       localStorage.setItem('surlicense_auto_rename', autoRename ? 'on' : 'off');
       localStorage.setItem('surlicense_rename_pattern', renamePattern);
+      localStorage.setItem('surlicense_auto_style_folders', autoStyleFolder ? 'on' : 'off');
     } catch {
       // Ignore storage errors.
     }
-  }, [autoRename, renamePattern]);
+  }, [autoRename, renamePattern, autoStyleFolder]);
 
   const stopPlayback = () => {
     const audio = audioRef.current;
@@ -190,6 +206,8 @@ export function BpmKeyPage({ lang }: Props) {
     let errors = 0;
     let renamedCount = 0;
     let renameFailed = 0;
+    let movedCount = 0;
+    let styleMoveFailed = 0;
     for (let i = 0; i < list.length; i++) {
       const tr = list[i];
       setProgress({ done: i, total: list.length, current: tr.fileName });
@@ -199,12 +217,51 @@ export function BpmKeyPage({ lang }: Props) {
         const result = await analyzeAudioFile(tr.file);
         setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'done', result } : x)));
         const opts = renameOptsRef.current;
-        if (opts.auto && tr.dirHandle && tr.fileHandle) {
+        let current: BpmTrack = { ...tr, status: 'done', result };
+        if (opts.auto && current.dirHandle && current.fileHandle) {
           try {
-            const ok = await renameOne({ ...tr, status: 'done', result }, opts.pattern);
-            if (ok) renamedCount++;
+            const newName = buildRenamedFileName(current.fileName, result.bpm, result.camelot, opts.pattern);
+            if (newName !== current.fileName) {
+              const newHandle = await renameLocalFile(current.dirHandle, current.fileHandle, newName);
+              current = { ...current, fileName: newHandle.name, fileHandle: newHandle, renamed: true };
+              setTracks((prev) =>
+                prev.map((x) =>
+                  x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
+                )
+              );
+            } else {
+              current = { ...current, renamed: true };
+              setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+            }
+            renamedCount++;
           } catch {
             renameFailed++;
+          }
+        }
+        if (opts.styleFolder && current.dirHandle && current.fileHandle) {
+          try {
+            const moved = await moveLocalFileToFolder(
+              current.dirHandle,
+              current.fileHandle,
+              musicStyleFolder(result.style),
+              current.fileName
+            );
+            setTracks((prev) =>
+              prev.map((x) =>
+                x.id === tr.id
+                  ? {
+                      ...x,
+                      fileName: moved.fileHandle.name,
+                      fileHandle: moved.fileHandle,
+                      dirHandle: moved.dirHandle,
+                      styleMoved: true,
+                    }
+                  : x
+              )
+            );
+            movedCount++;
+          } catch {
+            styleMoveFailed++;
           }
         }
       } catch (err) {
@@ -221,9 +278,9 @@ export function BpmKeyPage({ lang }: Props) {
     }
     setAnalyzing(false);
     setProgress(null);
-    const messages: string[] = [];
+    const errorParts: string[] = [];
     if (errors > 0) {
-      messages.push(
+      errorParts.push(
         t(
           lang,
           `${errors} file(s) could not be analysed. Other results are ready.`,
@@ -232,7 +289,7 @@ export function BpmKeyPage({ lang }: Props) {
       );
     }
     if (renameFailed > 0) {
-      messages.push(
+      errorParts.push(
         t(
           lang,
           `${renameFailed} file(s) could not be renamed. Check folder write permission and use the Rename button.`,
@@ -240,10 +297,19 @@ export function BpmKeyPage({ lang }: Props) {
         )
       );
     }
-    if (messages.length > 0) {
-      setErrorMsg(messages.join(' '));
-    } else if (renamedCount > 0) {
-      setInfoMsg(
+    if (styleMoveFailed > 0) {
+      errorParts.push(
+        t(
+          lang,
+          `${styleMoveFailed} file(s) could not be moved into style folders. Check folder write permission and use the Save in Style Folders button.`,
+          `${styleMoveFailed} file style folder me nahi daali ja payi. Folder write permission check karein aur Style folders me save button use karein.`
+        )
+      );
+    }
+    if (errorParts.length > 0) setErrorMsg(errorParts.join(' '));
+    const infoParts: string[] = [];
+    if (renamedCount > 0) {
+      infoParts.push(
         t(
           lang,
           `${renamedCount} file(s) renamed in the original folder with key & BPM.`,
@@ -251,6 +317,16 @@ export function BpmKeyPage({ lang }: Props) {
         )
       );
     }
+    if (movedCount > 0) {
+      infoParts.push(
+        t(
+          lang,
+          `${movedCount} file(s) moved into style folders.`,
+          `${movedCount} file style folders me daal di gayi.`
+        )
+      );
+    }
+    if (infoParts.length > 0) setInfoMsg(infoParts.join(' '));
   };
 
   const handlePickFolder = async () => {
@@ -337,6 +413,8 @@ export function BpmKeyPage({ lang }: Props) {
       result: undefined,
       error: undefined,
       renamed: false,
+      styleMoved: false,
+      styleOverride: undefined,
     }));
     setTracks(fresh);
     await analyzeList(fresh);
@@ -433,12 +511,90 @@ export function BpmKeyPage({ lang }: Props) {
     }
   };
 
+  const organizeTracks = async (list: BpmTrack[]) => {
+    const eligible = list.filter(
+      (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.styleMoved
+    );
+    if (eligible.length === 0) return;
+    const ok = window.confirm(
+      t(
+        lang,
+        `Save ${eligible.length} file(s) into separate folders by style inside the original folder?\nFolders like EDM-Dance, Pop, Hip-Hop-Trap, Rock and Slow-Ballad will be created.`,
+        `Original folder me ${eligible.length} file ko style ke hisaab se alag folders me save karein?\nEDM-Dance, Pop, Hip-Hop-Trap, Rock aur Slow-Ballad jaise folders ban jayenge.`
+      )
+    );
+    if (!ok) return;
+    setOrganizing(true);
+    setErrorMsg('');
+    setInfoMsg('');
+    let success = 0;
+    let failed = 0;
+    for (let i = 0; i < eligible.length; i++) {
+      const tr = eligible[i];
+      setInfoMsg(
+        t(
+          lang,
+          `Saving ${i + 1}/${eligible.length}: ${tr.fileName}`,
+          `Save ho raha hai ${i + 1}/${eligible.length}: ${tr.fileName}`
+        )
+      );
+      try {
+        const styleId = tr.styleOverride ?? tr.result!.style;
+        const moved = await moveLocalFileToFolder(
+          tr.dirHandle!,
+          tr.fileHandle!,
+          musicStyleFolder(styleId),
+          tr.fileName
+        );
+        setTracks((prev) =>
+          prev.map((x) =>
+            x.id === tr.id
+              ? {
+                  ...x,
+                  fileName: moved.fileHandle.name,
+                  fileHandle: moved.fileHandle,
+                  dirHandle: moved.dirHandle,
+                  styleMoved: true,
+                }
+              : x
+          )
+        );
+        success++;
+      } catch {
+        failed++;
+      }
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    setOrganizing(false);
+    setInfoMsg('');
+    if (failed > 0) {
+      setErrorMsg(
+        t(
+          lang,
+          `${success} file(s) saved in style folders, ${failed} failed. Check folder write permission.`,
+          `${success} file style folders me save hui, ${failed} fail hui. Folder write permission check karein.`
+        )
+      );
+    } else {
+      setInfoMsg(
+        t(
+          lang,
+          `${success} file(s) saved in separate style folders.`,
+          `${success} file style ke alag folders me save ho gayi.`
+        )
+      );
+    }
+  };
+
   const activeTrack = activeId ? tracks.find((x) => x.id === activeId) : undefined;
   const detectedCamelot = tracks
     .filter((x) => x.status === 'done' && x.result)
     .map((x) => x.result!.camelot);
   const renameableCount = tracks.filter(
     (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed
+  ).length;
+  const styleOrganizeableCount = tracks.filter(
+    (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.styleMoved
   ).length;
   const exampleRenamed = buildRenamedFileName('Song Name.mp3', 128, '8A', renamePattern);
 
@@ -467,7 +623,7 @@ export function BpmKeyPage({ lang }: Props) {
         <div className="flex flex-wrap gap-2">
           <button
             onClick={handlePickFolder}
-            disabled={analyzing || renaming}
+            disabled={analyzing || renaming || organizing}
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
           >
             <FolderOpen className="h-4 w-4" />
@@ -475,7 +631,7 @@ export function BpmKeyPage({ lang }: Props) {
           </button>
           <button
             onClick={() => fileInputRef.current?.click()}
-            disabled={analyzing || renaming}
+            disabled={analyzing || renaming || organizing}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
           >
             <Upload className="h-4 w-4" />
@@ -492,7 +648,7 @@ export function BpmKeyPage({ lang }: Props) {
           {tracks.length > 0 && (
             <button
               onClick={() => void handleReanalyze()}
-              disabled={analyzing || renaming}
+              disabled={analyzing || renaming || organizing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
             >
               <RefreshCw className="h-4 w-4" />
@@ -502,11 +658,21 @@ export function BpmKeyPage({ lang }: Props) {
           {renameableCount > 0 && (
             <button
               onClick={() => void renameTracks(tracks)}
-              disabled={analyzing || renaming}
+              disabled={analyzing || renaming || organizing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
             >
               {renaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Pencil className="h-4 w-4" />}
               {t(lang, `Rename All (${renameableCount})`, `Sabhi rename karo (${renameableCount})`)}
+            </button>
+          )}
+          {styleOrganizeableCount > 0 && (
+            <button
+              onClick={() => void organizeTracks(tracks)}
+              disabled={analyzing || renaming || organizing}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2 text-sm font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50"
+            >
+              {organizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
+              {t(lang, `Save in Style Folders (${styleOrganizeableCount})`, `Style folders me save karo (${styleOrganizeableCount})`)}
             </button>
           )}
         </div>
@@ -548,7 +714,7 @@ export function BpmKeyPage({ lang }: Props) {
                 name="auto-rename"
                 checked={!autoRename}
                 onChange={() => setAutoRename(false)}
-                disabled={analyzing || renaming}
+                disabled={analyzing || renaming || organizing}
                 className="accent-indigo-500"
               />
               {t(lang, 'Do not rename files', 'Files rename mat karo')}
@@ -559,7 +725,7 @@ export function BpmKeyPage({ lang }: Props) {
                 name="auto-rename"
                 checked={autoRename}
                 onChange={() => setAutoRename(true)}
-                disabled={analyzing || renaming}
+                disabled={analyzing || renaming || organizing}
                 className="accent-indigo-500"
               />
               {t(lang, 'Automatically rename files after processing', 'Analysis ke baad files apne aap rename karo')}
@@ -576,7 +742,7 @@ export function BpmKeyPage({ lang }: Props) {
                   name="rename-pattern"
                   checked={renamePattern === p.id}
                   onChange={() => setRenamePattern(p.id)}
-                  disabled={analyzing || renaming}
+                  disabled={analyzing || renaming || organizing}
                   className="accent-indigo-500"
                 />
                 <span>
@@ -595,6 +761,45 @@ export function BpmKeyPage({ lang }: Props) {
               'files are renamed in the same original folder.',
               'files usi original folder me rename hoti hain.'
             )}
+          </div>
+          <div className="mt-3 text-xs font-semibold text-slate-200">
+            {t(
+              lang,
+              'Should the app save files in separate folders by style?',
+              'Kya app analysis ke baad files ko style ke hisaab se alag folders me save kare?'
+            )}
+          </div>
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="auto-style-folder"
+                checked={!autoStyleFolder}
+                onChange={() => setAutoStyleFolder(false)}
+                disabled={analyzing || renaming || organizing}
+                className="accent-indigo-500"
+              />
+              {t(lang, 'No, keep files in the same folder', 'Nahi, files usi folder me rahne do')}
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="radio"
+                name="auto-style-folder"
+                checked={autoStyleFolder}
+                onChange={() => setAutoStyleFolder(true)}
+                disabled={analyzing || renaming || organizing}
+                className="accent-indigo-500"
+              />
+              {t(
+                lang,
+                'Automatically save each file in a folder named after its style',
+                'Har file ko uske style ke naam ke folder me apne aap save karo'
+              )}
+            </label>
+          </div>
+          <div className="mt-2 text-[11px] text-slate-500">
+            {t(lang, 'Style folders:', 'Style folders:')}{' '}
+            <span className="text-slate-300">{MUSIC_STYLES.map((s) => s.folder).join(', ')}</span>
           </div>
         </div>
       </div>
@@ -630,6 +835,7 @@ export function BpmKeyPage({ lang }: Props) {
                 <th className="px-3 py-2 text-left">BPM</th>
                 <th className="px-3 py-2 text-left">{t(lang, 'Key', 'Key')}</th>
                 <th className="px-3 py-2 text-left">{t(lang, 'Camelot', 'Camelot')}</th>
+                <th className="px-3 py-2 text-left">{t(lang, 'Style', 'Style')}</th>
                 <th className="px-3 py-2 text-left">{t(lang, 'Play', 'Play')}</th>
                 <th className="px-3 py-2 text-left">{t(lang, 'Rename', 'Rename')}</th>
               </tr>
@@ -694,6 +900,45 @@ export function BpmKeyPage({ lang }: Props) {
                       )}
                     </td>
                     <td className="px-3 py-2">
+                      {tr.status === 'done' && result ? (
+                        <div>
+                          <span className="inline-flex items-center rounded-md border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-0.5 text-xs font-semibold text-fuchsia-200">
+                            {musicStyleLabel(tr.styleOverride ?? result.style)}
+                          </span>
+                          <div className={`text-[11px] ${CONF_COLOR[tr.styleOverride ? 'high' : result.styleConfidence]}`}>
+                            {tr.styleOverride ? t(lang, 'manual', 'manual') : result.styleConfidence}
+                          </div>
+                          {tr.styleMoved ? (
+                            <div className="text-[11px] text-emerald-300">
+                              {t(lang, 'In folder:', 'Folder me:')} {musicStyleFolder(tr.styleOverride ?? result.style)}
+                            </div>
+                          ) : tr.dirHandle ? (
+                            <select
+                              value={tr.styleOverride ?? result.style}
+                              onChange={(e) =>
+                                setTracks((prev) =>
+                                  prev.map((x) =>
+                                    x.id === tr.id ? { ...x, styleOverride: e.target.value as MusicStyleId } : x
+                                  )
+                                )
+                              }
+                              disabled={analyzing || renaming || organizing}
+                              title={t(lang, 'Change style before saving', 'Save karne se pehle style badlein')}
+                              className="mt-1 rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200"
+                            >
+                              {MUSIC_STYLES.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="text-slate-500">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2">
                       <button
                         onClick={() => void togglePlay(tr)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700"
@@ -711,7 +956,7 @@ export function BpmKeyPage({ lang }: Props) {
                         ) : (
                           <button
                             onClick={() => void renameTracks([tr])}
-                            disabled={renaming || analyzing}
+                            disabled={renaming || analyzing || organizing}
                             title={nextName}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50"
                           >
