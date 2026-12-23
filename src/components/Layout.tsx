@@ -6,6 +6,7 @@ import {
   Globe,
   Home,
   ListMusic,
+  Mic,
   Music,
   ScanLine,
   ShieldCheck,
@@ -39,6 +40,7 @@ const NAV_ITEMS: Array<{
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
   { id: 'analyse', icon: ScanLine, labelEn: 'Analyse', labelHi: 'Analyse' },
   { id: 'bpm', icon: Music, labelEn: 'BPM & Key', labelHi: 'BPM & Key' },
+  { id: 'livebpm', icon: Mic, labelEn: 'Live BPM', labelHi: 'Live BPM' },
 ];
 
 export function Layout({
@@ -186,7 +188,7 @@ export function Layout({
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/90 bg-[#0E1321]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-8 gap-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;

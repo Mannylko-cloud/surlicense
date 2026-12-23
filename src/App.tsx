@@ -15,6 +15,7 @@ import {
 import { DashboardPage } from './pages/DashboardPage';
 import { AnalysePage } from './pages/AnalysePage';
 import { BpmKeyPage } from './pages/BpmKeyPage';
+import { LiveBpmPage } from './pages/LiveBpmPage';
 import { DatabasePage } from './pages/DatabasePage';
 import { GuidePage } from './pages/GuidePage';
 import { SongCategoriesPage } from './pages/SongCategoriesPage';
@@ -193,6 +194,8 @@ export function App() {
       )}
 
       {activeTab === 'bpm' && <BpmKeyPage lang={settings.language} />}
+
+      {activeTab === 'livebpm' && <LiveBpmPage lang={settings.language} />}
 
       {activeTab === 'sorter' && (
         <SorterPage
