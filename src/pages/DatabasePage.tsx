@@ -167,7 +167,7 @@ export function DatabasePage({
           <h1 className="text-2xl font-extrabold text-white md:text-3xl">
             {t(lang, 'Label & Song Database', 'Music Labels & Song Database')}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[#D4A5B0]">
             {t(
               lang,
               'Search built-in Novex/PPL labels or upload your own CSV/JSON list for automatic sorting.',
@@ -179,7 +179,7 @@ export function DatabasePage({
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowAdd(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-400"
           >
             <Plus className="h-4 w-4" />
             {t(lang, 'Add Rule', 'Rule Jodein')}
@@ -187,7 +187,7 @@ export function DatabasePage({
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25"
           >
             <Upload className="h-4 w-4" />
             {t(lang, 'Import CSV/JSON', 'CSV/JSON Upload')}
@@ -204,7 +204,7 @@ export function DatabasePage({
             onClick={() =>
               downloadTextFile('surlicense_template.csv', getSampleCsvTemplate(), 'text/csv')
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/70 px-3 py-2 text-xs font-medium text-[#F5E6EA] hover:bg-[#7B2D3B]"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-300" />
             {t(lang, 'CSV Template', 'CSV Template')}
@@ -218,7 +218,7 @@ export function DatabasePage({
                 'text/csv'
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/70 px-3 py-2 text-xs font-medium text-[#F5E6EA] hover:bg-[#7B2D3B]"
           >
             <Download className="h-4 w-4" />
             {t(lang, 'Export', 'Export')}
@@ -252,7 +252,7 @@ export function DatabasePage({
               <h2 className="text-sm font-bold text-white">
                 {t(lang, 'Live Song License Checker (Any Indian Song)', 'Live Song Licence Checker (Koi bhi Indian Gaana)')}
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#D4A5B0]">
                 {t(
                   lang,
                   `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Punjabi, Marathi, Bhojpuri, Telugu, Tamil & Kannada party/wedding dance hits + Apple Music / iTunes India lookup!`,
@@ -262,7 +262,7 @@ export function DatabasePage({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
               {t(lang, `OFFLINE ${OFFLINE_LIBRARY_COUNT} SONGS`, `OFFLINE ${OFFLINE_LIBRARY_COUNT} GAANE`)}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
@@ -282,12 +282,12 @@ export function DatabasePage({
               'Type song & singer (e.g., Dilbar, Tauba Tauba, Chaiyya Chaiyya, Naatu Naatu, Lolly Pop Lageli)...',
               'Gaana aur singer ka naam likhein (jaise Dilbar, Tauba Tauba, Chaiyya Chaiyya, Naatu Naatu, 295)...'
             )}
-            className="flex-1 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="flex-1 rounded-xl border border-[#8B3A4A]/80 bg-[#3D1020]/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           />
           <button
             type="submit"
             disabled={liveBusy || !liveQuery.trim()}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-rose-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
           >
             {liveBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {t(lang, 'Check License', 'Licence Check Karein')}
@@ -295,13 +295,13 @@ export function DatabasePage({
         </form>
 
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="text-slate-500">{t(lang, 'Quick try:', 'Try karein:')}</span>
+          <span className="text-[#B88A96]">{t(lang, 'Quick try:', 'Try karein:')}</span>
           {['Dilbar Neha Kakkar', 'Tauba Tauba', 'Chaiyya Chaiyya', 'Naatu Naatu', 'Apna Bana Le', 'Lolly Pop Lageli'].map((sample) => (
             <button
               key={sample}
               type="button"
               onClick={() => handleLiveCheck(undefined, sample)}
-              className="rounded-lg border border-slate-700/70 bg-slate-900/70 px-2 py-0.5 text-slate-300 transition hover:border-emerald-500/40 hover:text-white"
+              className="rounded-lg border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 px-2 py-0.5 text-[#E8C9D2] transition hover:border-emerald-500/40 hover:text-white"
             >
               {sample}
             </button>
@@ -315,7 +315,7 @@ export function DatabasePage({
         )}
 
         {liveResult && (
-          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-slate-700/70 bg-slate-950/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[#8B3A4A]/70 bg-[#3D1020]/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               {liveResult.lookup.artworkUrl && (
                 <img
@@ -333,14 +333,14 @@ export function DatabasePage({
                   </span>
                   <CategoryBadge category={liveResult.category} lang={lang} full />
                   {liveResult.lookup.source === 'cache' && (
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-slate-400">
+                    <span className="rounded bg-[#6B1F2A] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#D4A5B0]">
                       Cached
                     </span>
                   )}
                 </div>
                 {liveResult.lookup.found && (
                   <>
-                    <div className="mt-0.5 truncate text-xs text-slate-300">
+                    <div className="mt-0.5 truncate text-xs text-[#E8C9D2]">
                       {liveResult.lookup.artistName}
                       {liveResult.lookup.albumName ? ` • ${liveResult.lookup.albumName}` : ''}
                       {liveResult.lookup.releaseYear ? ` (${liveResult.lookup.releaseYear})` : ''}
@@ -350,7 +350,7 @@ export function DatabasePage({
                     </div>
                   </>
                 )}
-                <div className="mt-1 text-[11px] text-slate-400">{liveResult.matchedBy}</div>
+                <div className="mt-1 text-[11px] text-[#D4A5B0]">{liveResult.matchedBy}</div>
               </div>
             </div>
 
@@ -368,7 +368,7 @@ export function DatabasePage({
                       setNewNotes(`From Live Lookup: ${liveResult.lookup.copyright}`);
                       setShowAdd(true);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-200 hover:bg-indigo-500/25"
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25"
                   >
                     <Plus className="h-3 w-3" />
                     {t(lang, 'Save Label Rule', 'Rule Save')}
@@ -378,7 +378,7 @@ export function DatabasePage({
                   href={`https://www.pplindia.org/songs`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
                 >
                   PPL <ExternalLink className="h-3 w-3" />
                 </a>
@@ -399,7 +399,7 @@ export function DatabasePage({
       {/* Search & Filters */}
       <div className="glass-card space-y-3 rounded-2xl p-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D4A5B0]" />
           <input
             type="text"
             value={query}
@@ -409,7 +409,7 @@ export function DatabasePage({
               'Search label, song, or alias (e.g., Saregama, T-Series, YRF, Kesariya)...',
               'Label, gaana ya keyword search karein (jaise Saregama, T-Series, YRF, Tips)...'
             )}
-            className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-[#8B3A4A]/80 bg-[#3D1020]/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
           />
         </div>
 
@@ -421,8 +421,8 @@ export function DatabasePage({
                 onClick={() => setCatFilter(cat)}
                 className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                   catFilter === cat
-                    ? 'border-indigo-500/60 bg-indigo-500/20 text-white'
-                    : 'border-slate-700/70 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                    ? 'border-amber-500/60 bg-amber-500/20 text-white'
+                    : 'border-[#8B3A4A]/70 bg-[#5C1A2E]/60 text-[#D4A5B0] hover:text-[#F5E6EA]'
                 }`}
               >
                 {cat === 'all'
@@ -438,7 +438,7 @@ export function DatabasePage({
             <select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value as 'all' | 'builtin' | 'custom')}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 focus:outline-none"
+              className="rounded-lg border border-[#8B3A4A] bg-[#5C1A2E] px-2.5 py-1 text-xs text-[#F5E6EA] focus:outline-none"
             >
               <option value="all">{t(lang, `All (${allLabels.length})`, `Sabhi (${allLabels.length})`)}</option>
               <option value="builtin">{t(lang, 'Built-in', 'Built-in DB')}</option>
@@ -458,7 +458,7 @@ export function DatabasePage({
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-[#D4A5B0] hover:bg-[#6B1F2A] hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>
@@ -468,7 +468,7 @@ export function DatabasePage({
             </h2>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-semibold text-[#E8C9D2]">
                 {t(lang, 'Label / Song / Artist Name *', 'Label / Gaana / Artist Naam *')}
               </label>
               <input
@@ -476,19 +476,19 @@ export function DatabasePage({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="e.g., Punjabi Hits Music"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#E8C9D2]">
                   {t(lang, 'License Folder', 'Licence Folder')}
                 </label>
                 <select
                   value={newCat}
                   onChange={(e) => setNewCat(e.target.value as LicenseCategory)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 text-sm text-white focus:outline-none"
                 >
                   <option value="novex">Novex</option>
                   <option value="ppl">PPL India</option>
@@ -498,13 +498,13 @@ export function DatabasePage({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-300">
+                <label className="mb-1 block text-xs font-semibold text-[#E8C9D2]">
                   {t(lang, 'Rule Type', 'Type')}
                 </label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value as LabelEntry['type'])}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none"
+                  className="w-full rounded-xl border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 text-sm text-white focus:outline-none"
                 >
                   <option value="label">Label</option>
                   <option value="song">Song</option>
@@ -515,32 +515,32 @@ export function DatabasePage({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-semibold text-[#E8C9D2]">
                 {t(lang, 'Matching Keywords / Aliases (comma separated)', 'Matching Keywords (comma se alag karein)')}
               </label>
               <input
                 value={newAliases}
                 onChange={(e) => setNewAliases(e.target.value)}
                 placeholder="e.g., phl, punjabi hits, phl records"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
+              <label className="mb-1 block text-xs font-semibold text-[#E8C9D2]">
                 {t(lang, 'Notes (optional)', 'Notes (optional)')}
               </label>
               <input
                 value={newNotes}
                 onChange={(e) => setNewNotes(e.target.value)}
                 placeholder={t(lang, 'Verified on portal date...', 'Portal verification note...')}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#8B3A4A] bg-[#3D1020] px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-indigo-500 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400"
+              className="w-full rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-400"
             >
               {t(lang, 'Save Rule', 'Rule Save Karein')}
             </button>
@@ -557,16 +557,16 @@ export function DatabasePage({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-white">{item.name}</h3>
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
+                    <span className="rounded bg-[#6B1F2A] px-1.5 py-0.5 text-[10px] font-medium uppercase text-[#D4A5B0]">
                       {item.type}
                     </span>
                     {item.region && (
-                      <span className="rounded bg-slate-800/60 px-1.5 py-0.5 text-[10px] font-medium text-sky-300/90">
+                      <span className="rounded bg-[#6B1F2A]/60 px-1.5 py-0.5 text-[10px] font-medium text-rose-300/90">
                         {item.region}
                       </span>
                     )}
                     {item.source === 'custom' && (
-                      <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
                         Custom
                       </span>
                     )}
@@ -577,7 +577,7 @@ export function DatabasePage({
                   {item.source === 'custom' && (
                     <button
                       onClick={() => onDeleteCustomLabel(item.id)}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-rose-500/15 hover:text-rose-300"
+                      className="rounded-lg p-1 text-[#D4A5B0] hover:bg-rose-500/15 hover:text-rose-300"
                       title="Delete custom rule"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -586,7 +586,7 @@ export function DatabasePage({
                 </div>
               </div>
 
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="mt-2 text-xs leading-relaxed text-[#E8C9D2]">
                 {t(lang, item.notesEn, item.notesHi)}
               </p>
             </div>
@@ -595,13 +595,13 @@ export function DatabasePage({
               {item.aliases.slice(0, 6).map((a) => (
                 <span
                   key={a}
-                  className="rounded-md border border-slate-700/70 bg-slate-900/70 px-1.5 py-0.5 text-[10px] text-slate-400"
+                  className="rounded-md border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 px-1.5 py-0.5 text-[10px] text-[#D4A5B0]"
                 >
                   {a}
                 </span>
               ))}
               {item.aliases.length > 6 && (
-                <span className="px-1.5 py-0.5 text-[10px] text-slate-500">
+                <span className="px-1.5 py-0.5 text-[10px] text-[#B88A96]">
                   +{item.aliases.length - 6} more
                 </span>
               )}
@@ -611,7 +611,7 @@ export function DatabasePage({
       </div>
 
       {filtered.length === 0 && (
-        <div className="glass-card rounded-2xl p-10 text-center text-sm text-slate-400">
+        <div className="glass-card rounded-2xl p-10 text-center text-sm text-[#D4A5B0]">
           {t(
             lang,
             'No matching labels or songs found. Add a custom rule or import a CSV!',
