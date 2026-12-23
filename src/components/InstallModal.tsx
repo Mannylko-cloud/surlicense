@@ -71,22 +71,47 @@ export function InstallModal({
               {t(
                 lang,
                 'Tap the 3-dot menu (â‹®) in the top-right corner â†’ tap "Install app" or "Add to Home screen" â†’ Confirm.',
-                'Browser ke upar right side 3 dots (â‹®) dabayein â†’ ’[œİ[\ˆXHYÈÛYHØÜ™Y[ˆˆÚ[™Z[ˆ8¡¤ˆ[œİ[\ˆÛXÚÈØ\™Z[‹‰Âˆ
-_BˆÜ‚ˆÙ]‚‚ˆ]ˆÛ\ÜÓ˜[YOHœ›İ[™Y^›Ü™\ˆ›Ü™\‹VÈÎŒĞMWKÍŒ™ËVÈÍPÌPL‘WKÍŒLËH‚ˆ]ˆÛ\ÜÓ˜[YOH›X‹LKH›^][\ËXÙ[\ˆØ\Lˆ›Û\Ù[ZX›Û^\›ÜÙKLÌ‚ˆÚ\™HÛ\ÜÓ˜[YOHšMËMˆÏ‚ˆİ
-[™Ë	ÚTÛ™HÈTY
-ØY˜\šJIË	ÚTÛ™HÈTY
-ØY˜\šZIÊ_BˆÙ]‚ˆÛ\ÜÓ˜[YOH^^ÈXY[™Ë\™[^Y^VÈÑNÎQ—H‚ˆİ
-ˆ[™Ëˆ	ÓÜ[ˆ[ˆØY˜\šH8¡¤ˆ\HÚ\™HXÛÛˆ
-8¡¤JH8¡¤ˆØÜ›ÛİÛˆ[™\YÈÛYHØÜ™Y[ˆˆ8¡¤ˆ\Y‹‰Ëˆ	ÔØY˜\šHYHÚÛZ[ˆ8¡¤ˆ™YXÚHÚ\™HXÛÛˆ
-8¡¤JHX˜^YZ[ˆ8¡¤ˆYÈÛYHØÜ™Y[ˆˆÚ[™Z[ˆ8¡¤ˆYˆX˜^YZ[‹‰Âˆ
-_BˆÜ‚ˆÙ]‚‚ˆ]ˆÛ\ÜÓ˜[YOHœ›İ[™Y^›Ü™\ˆ›Ü™\‹VÈÎŒĞMWKÍŒ™ËVÈÍPÌPL‘WKÍŒLËH‚ˆ]ˆÛ\ÜÓ˜[YOH›X‹LKH›^][\ËXÙ[\ˆØ\Lˆ›Û\Ù[ZX›Û^Y[Y\˜[LÌ‚ˆ\ÜÛ\ÜÓ˜[YOHšMËMˆÏ‚ˆİ
-[™Ë	Ó\ÜÈ\ÚİÜ
-Ú[™İÜÈÈXXÊIË	Ó\ÜÈÛÛ\]\ˆ
-Ú›ÛYHÈYÙJIÊ_BˆÙ]‚ˆÛ\ÜÓ˜[YOH^^ÈXY[™Ë\™[^Y^VÈÑNÎQ—H‚ˆİ
-ˆ[™Ëˆ	Ò[ˆÚ›ÛYHÜˆYÙHY™\ÜÈ˜\ˆ
-šYÚÚYJKÛXÚÈHÛX[[œİ[\XÛÛˆ
-8¢¥JH8¡¤ˆÛXÚÈ’[œİ[‹ˆİ\“XÙ[œÙHÜ[œÈ\È]ÈİÛˆ\ÚİÜÚ[™İÈIËˆ	ĞÚ›ÛYHXHYÙHÙHT“˜\ˆÙHšYÚÚYHÚİH[œİ[XÛÛˆ
-8¢¥JHZÚYØH8¡¤ˆ\Ü\ˆÛXÚÈØ\šÙH’[œİ[ˆX˜^YZ[‹ˆ\ÜYH[YÈ\ÚH\˜ZÚ[YØHIÂˆ
-_BˆÜ‚ˆÙ]‚ˆÙ]‚‚ˆ]Û‚ˆÛÛXÚÏ^ÛÛÛÜÙ_BˆÛ\ÜÓ˜[YOH›]MHËY[›İ[™Y^›Ü™\ˆ›Ü™\‹VÈÎŒĞMWH™ËVÈÍŒQŒWKÎKL‹H^\ÛH›Û[YY][H^VÈÑQM‘PWH˜[œÚ][Ûˆİ™\˜™ËVÈÍĞŒ‘Ğ—H‚ˆ‚ˆİ
-[™Ë	ÑÛİ]	Ë	ÕYZÈZIÊ_BˆØ]Û‚ˆÙ]‚ˆÙ]‚ˆ
-NÂŸB
+                'Browser ke upar right side 3 dots (â‹®) dabayein â†’ "Install app" ya "Add to Home screen" chunein â†’ Install par click karein.'
+              )}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
+            <div className="mb-1.5 flex items-center gap-2 font-semibold text-rose-300">
+              <Share className="h-4 w-4" />
+              {t(lang, 'iPhone / iPad (Safari)', 'iPhone / iPad (Safari)')}
+            </div>
+            <p className="text-xs leading-relaxed text-[#E8C9D2]">
+              {t(
+                lang,
+                'Open in Safari â†’ tap the Share icon (â†‘) â†’ scroll down and tap "Add to Home Screen" â†’ tap "Add".',
+                'Safari me kholein â†’ neeche Share icon (â†‘) dabayein â†’ "Add to Home Screen" chunein â†’ "Add" dabayein.'
+              )}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-[#8B3A4A]/60 bg-[#5C1A2E]/60 p-3.5">
+            <div className="mb-1.5 flex items-center gap-2 font-semibold text-emerald-300">
+              <Laptop className="h-4 w-4" />
+              {t(lang, 'Laptop / Desktop (Windows / Mac)', 'Laptop / Computer (Chrome / Edge)')}
+            </div>
+            <p className="text-xs leading-relaxed text-[#E8C9D2]">
+              {t(
+                lang,
+                'In Chrome or Edge address bar (right side), click the small Install App icon (âŠ•) â†’ click "Install". SurLicense opens as its own desktop window!',
+                'Chrome ya Edge ke URL bar ke right side chhota Install icon (âŠ•) dikhega â†’ uspar click karke "Install" dabayein. Laptop me alag app ki tarah khulega!'
+              )}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={onClose}
+          className="mt-5 w-full rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 py-2.5 text-sm font-medium text-[#F5E6EA] transition hover:bg-[#7B2D3B]"
+        >
+          {t(lang, 'Got it', 'Theek hai')}
+        </button>
+      </div>
+    </div>
+  );
+}
