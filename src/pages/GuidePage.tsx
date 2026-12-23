@@ -28,9 +28,9 @@ const ACCENT_STYLES = {
     btn: 'bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 border-amber-500/30',
   },
   sky: {
-    border: 'border-sky-500/30',
-    badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-    btn: 'bg-sky-500/15 text-sky-200 hover:bg-sky-500/25 border-sky-500/30',
+    border: 'border-rose-500/30',
+    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    btn: 'bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 border-rose-500/30',
   },
   emerald: {
     border: 'border-emerald-500/30',
@@ -85,7 +85,7 @@ export function GuidePage({ lang }: Props) {
             'Novex, PPL aur IPRS ki Poori Jaankari'
           )}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-400">
+        <p className="mt-1.5 text-sm text-[#D4A5B0]">
           {t(
             lang,
             'Everything DJs, wedding planners, event organizers, hotels & cafes need to know about Indian music licensing.',
@@ -109,42 +109,42 @@ export function GuidePage({ lang }: Props) {
                     <h2 className="mt-2 text-lg font-bold text-white">{org.fullName}</h2>
                   </div>
                 </div>
-                <p className="text-xs leading-relaxed text-slate-300">
+                <p className="text-xs leading-relaxed text-[#E8C9D2]">
                   {t(lang, org.taglineEn, org.taglineHi)}
                 </p>
 
                 <dl className="mt-4 space-y-2.5 text-xs">
-                  <div className="rounded-xl bg-slate-900/60 p-2.5">
-                    <dt className="font-semibold text-slate-400">
+                  <div className="rounded-xl bg-[#5C1A2E]/60 p-2.5">
+                    <dt className="font-semibold text-[#D4A5B0]">
                       {t(lang, 'Organization Type', 'Organization Type')}
                     </dt>
-                    <dd className="mt-0.5 text-slate-100">{t(lang, org.typeEn, org.typeHi)}</dd>
+                    <dd className="mt-0.5 text-[#FDF2F8]">{t(lang, org.typeEn, org.typeHi)}</dd>
                   </div>
-                  <div className="rounded-xl bg-slate-900/60 p-2.5">
-                    <dt className="font-semibold text-slate-400">
+                  <div className="rounded-xl bg-[#5C1A2E]/60 p-2.5">
+                    <dt className="font-semibold text-[#D4A5B0]">
                       {t(lang, 'Rights Covered', 'Kaunse Rights Cover Hote Hain')}
                     </dt>
-                    <dd className="mt-0.5 text-slate-100">{t(lang, org.rightsEn, org.rightsHi)}</dd>
+                    <dd className="mt-0.5 text-[#FDF2F8]">{t(lang, org.rightsEn, org.rightsHi)}</dd>
                   </div>
-                  <div className="rounded-xl bg-slate-900/60 p-2.5">
-                    <dt className="font-semibold text-slate-400">
+                  <div className="rounded-xl bg-[#5C1A2E]/60 p-2.5">
+                    <dt className="font-semibold text-[#D4A5B0]">
                       {t(lang, 'Catalog Size', 'Catalog Size')}
                     </dt>
-                    <dd className="mt-0.5 text-slate-100">
+                    <dd className="mt-0.5 text-[#FDF2F8]">
                       {t(lang, org.catalogSizeEn, org.catalogSizeHi)}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="mt-4">
-                  <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#D4A5B0]">
                     {t(lang, 'Key Labels / Members', 'Main Labels / Members')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {org.majorLabels.map((lbl) => (
                       <span
                         key={lbl}
-                        className="rounded-md border border-slate-700/70 bg-slate-800/70 px-2 py-0.5 text-[11px] text-slate-200"
+                        className="rounded-md border border-[#8B3A4A]/70 bg-[#6B1F2A]/70 px-2 py-0.5 text-[11px] text-[#F5E6EA]"
                       >
                         {lbl}
                       </span>
@@ -171,24 +171,24 @@ export function GuidePage({ lang }: Props) {
 
       {/* Side-by-side comparison table */}
       <section className="glass-card overflow-hidden rounded-2xl">
-        <div className="border-b border-slate-800 px-5 py-4">
+        <div className="border-b border-[#7B2D3B] px-5 py-4">
           <h2 className="text-base font-bold text-white">
             {t(lang, 'Quick Comparison: Novex vs PPL vs IPRS', 'Tulna: Novex vs PPL vs IPRS')}
           </h2>
         </div>
         <div className="overflow-x-auto scrollbar-thin">
           <table className="w-full min-w-[640px] text-left text-xs">
-            <thead className="bg-slate-900/70 text-slate-300">
+            <thead className="bg-[#5C1A2E]/70 text-[#E8C9D2]">
               <tr>
                 <th className="px-4 py-3 font-semibold">{t(lang, 'Feature', 'Point')}</th>
                 <th className="px-4 py-3 font-semibold text-amber-300">Novex</th>
-                <th className="px-4 py-3 font-semibold text-sky-300">PPL India</th>
+                <th className="px-4 py-3 font-semibold text-rose-300">PPL India</th>
                 <th className="px-4 py-3 font-semibold text-emerald-300">IPRS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-slate-300">
+            <tbody className="divide-y divide-slate-800/70 text-[#E8C9D2]">
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.featureEn} className="hover:bg-slate-800/30">
+                <tr key={row.featureEn} className="hover:bg-[#6B1F2A]/30">
                   <td className="px-4 py-3 font-semibold text-white">
                     {t(lang, row.featureEn, row.featureHi)}
                   </td>
@@ -207,7 +207,7 @@ export function GuidePage({ lang }: Props) {
         <h2 className="text-base font-bold text-white">
           {t(lang, 'Interactive Event Checker', 'Apne Event ke Hisaab se Check Karein')}
         </h2>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-[#D4A5B0]">
           {t(
             lang,
             'Select your event or venue type to see which licenses typically apply.',
@@ -222,8 +222,8 @@ export function GuidePage({ lang }: Props) {
               onClick={() => setSelectedScenario(sc.id)}
               className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                 selectedScenario === sc.id
-                  ? 'border-indigo-500/60 bg-indigo-500/20 text-white'
-                  : 'border-slate-700/70 bg-slate-900/60 text-slate-300 hover:bg-slate-800'
+                  ? 'border-amber-500/60 bg-amber-500/20 text-white'
+                  : 'border-[#8B3A4A]/70 bg-[#5C1A2E]/60 text-[#E8C9D2] hover:bg-[#6B1F2A]'
               }`}
             >
               {t(lang, sc.titleEn, sc.titleHi)}
@@ -231,25 +231,25 @@ export function GuidePage({ lang }: Props) {
           ))}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-slate-700/70 bg-slate-900/70 p-4">
+        <div className="mt-4 rounded-2xl border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 p-4">
           <h3 className="text-sm font-bold text-white">
             {t(lang, activeScenario.titleEn, activeScenario.titleHi)}
           </h3>
           <div className="mt-3 flex flex-wrap gap-3 text-xs">
-            <div className="flex items-center gap-2 rounded-xl bg-slate-950/60 px-3 py-2">
+            <div className="flex items-center gap-2 rounded-xl bg-[#3D1020]/60 px-3 py-2">
               <span className="font-semibold text-amber-300">Novex:</span>
               <StatusChip state={activeScenario.needsNovex} lang={lang} />
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-slate-950/60 px-3 py-2">
-              <span className="font-semibold text-sky-300">PPL:</span>
+            <div className="flex items-center gap-2 rounded-xl bg-[#3D1020]/60 px-3 py-2">
+              <span className="font-semibold text-rose-300">PPL:</span>
               <StatusChip state={activeScenario.needsPpl} lang={lang} />
             </div>
-            <div className="flex items-center gap-2 rounded-xl bg-slate-950/60 px-3 py-2">
+            <div className="flex items-center gap-2 rounded-xl bg-[#3D1020]/60 px-3 py-2">
               <span className="font-semibold text-emerald-300">IPRS:</span>
               <StatusChip state={activeScenario.needsIprs} lang={lang} />
             </div>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-300">
+          <p className="mt-3 text-xs leading-relaxed text-[#E8C9D2]">
             {t(lang, activeScenario.summaryEn, activeScenario.summaryHi)}
           </p>
         </div>
@@ -269,7 +269,7 @@ export function GuidePage({ lang }: Props) {
                 'Copyright Act 1957 — Section 52(1)(za) (Shaadi aur Baraat ka Niyam)'
               )}
             </h2>
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-xs leading-relaxed text-[#E8C9D2]">
               {t(
                 lang,
                 'Section 52(1)(za) explicitly states that playing music during any bona fide religious ceremony — including a marriage procession (baraat) and other social festivities associated with a marriage (haldi, mehendi, sangeet, reception) — does not constitute copyright infringement.',
@@ -289,8 +289,8 @@ export function GuidePage({ lang }: Props) {
       </section>
 
       {/* Recent Catalog Shift Note */}
-      <section className="rounded-2xl border border-sky-500/25 bg-sky-500/10 p-4 text-xs leading-relaxed text-slate-200">
-        <strong className="text-sky-300">
+      <section className="rounded-2xl border border-rose-500/25 bg-rose-500/10 p-4 text-xs leading-relaxed text-[#F5E6EA]">
+        <strong className="text-rose-300">
           {t(lang, 'Major Catalog Shift Alert:', 'Bada Catalog Badlav (Update):')}
         </strong>{' '}
         {t(
@@ -303,7 +303,7 @@ export function GuidePage({ lang }: Props) {
       {/* FAQs */}
       <section className="glass-card rounded-2xl p-5">
         <div className="mb-4 flex items-center gap-2">
-          <HelpCircle className="h-5 w-5 text-indigo-300" />
+          <HelpCircle className="h-5 w-5 text-amber-300" />
           <h2 className="text-base font-bold text-white">
             {t(lang, 'Frequently Asked Questions', 'Aksar Pooche Jaane Wale Sawaal (FAQ)')}
           </h2>
@@ -314,21 +314,21 @@ export function GuidePage({ lang }: Props) {
             return (
               <div
                 key={item.qEn}
-                className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/50"
+                className="overflow-hidden rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/50"
               >
                 <button
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold text-white hover:bg-slate-800/50 md:text-sm"
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold text-white hover:bg-[#6B1F2A]/50 md:text-sm"
                 >
                   <span>{t(lang, item.qEn, item.qHi)}</span>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-slate-400 transition ${
-                      isOpen ? 'rotate-180 text-indigo-300' : ''
+                    className={`h-4 w-4 shrink-0 text-[#D4A5B0] transition ${
+                      isOpen ? 'rotate-180 text-amber-300' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-slate-800/80 px-4 py-3 text-xs leading-relaxed text-slate-300">
+                  <div className="border-t border-[#7B2D3B]/80 px-4 py-3 text-xs leading-relaxed text-[#E8C9D2]">
                     {t(lang, item.aEn, item.aHi)}
                   </div>
                 )}
