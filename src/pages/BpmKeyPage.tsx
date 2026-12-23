@@ -59,7 +59,7 @@ function formatTime(seconds: number): string {
 const CONF_COLOR: Record<AnalysisConfidence, string> = {
   high: 'text-emerald-300',
   medium: 'text-amber-300',
-  low: 'text-slate-400',
+  low: 'text-[#D4A5B0]',
 };
 
 async function collectAudioFiles(root: FileSystemDirectoryHandle): Promise<BpmTrack[]> {
@@ -601,12 +601,12 @@ export function BpmKeyPage({ lang }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Music className="h-6 w-6 text-indigo-300" />
+        <Music className="h-6 w-6 text-amber-300" />
         <h1 className="text-xl font-extrabold text-white md:text-2xl">
           {t(lang, 'BPM & Key Analyser', 'BPM & Key Analyser')}
         </h1>
       </div>
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-[#D4A5B0]">
         {t(
           lang,
           'Add your songs to detect BPM and musical key. Files loaded with "Choose Folder" are renamed in the original folder with key and BPM, like Mixed In Key.',
@@ -618,13 +618,13 @@ export function BpmKeyPage({ lang }: Props) {
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/50 p-4"
+        className="rounded-2xl border border-dashed border-[#8B3A4A] bg-[#5C1A2E]/50 p-4"
       >
         <div className="flex flex-wrap gap-2">
           <button
             onClick={handlePickFolder}
             disabled={analyzing || renaming || organizing}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
           >
             <FolderOpen className="h-4 w-4" />
             {t(lang, 'Choose Folder (rename enabled)', 'Folder chuno (rename ke saath)')}
@@ -632,7 +632,7 @@ export function BpmKeyPage({ lang }: Props) {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={analyzing || renaming || organizing}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2 text-sm font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B] disabled:opacity-50"
           >
             <Upload className="h-4 w-4" />
             {t(lang, 'Choose Song Files', 'Song files chuno')}
@@ -649,7 +649,7 @@ export function BpmKeyPage({ lang }: Props) {
             <button
               onClick={() => void handleReanalyze()}
               disabled={analyzing || renaming || organizing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2 text-sm font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B] disabled:opacity-50"
             >
               <RefreshCw className="h-4 w-4" />
               {t(lang, 'Analyse Again', 'Dobara analyse')}
@@ -669,14 +669,14 @@ export function BpmKeyPage({ lang }: Props) {
             <button
               onClick={() => void organizeTracks(tracks)}
               disabled={analyzing || renaming || organizing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-4 py-2 text-sm font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50"
             >
               {organizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FolderOpen className="h-4 w-4" />}
               {t(lang, `Save in Style Folders (${styleOrganizeableCount})`, `Style folders me save karo (${styleOrganizeableCount})`)}
             </button>
           )}
         </div>
-        <div className="mt-2 text-xs text-slate-500">
+        <div className="mt-2 text-xs text-[#B88A96]">
           {t(
             lang,
             'You can also drag and drop song files here. Rename works only for files loaded with "Choose Folder".',
@@ -684,7 +684,7 @@ export function BpmKeyPage({ lang }: Props) {
           )}
         </div>
         {folderName && (
-          <div className="mt-2 text-xs text-slate-300">
+          <div className="mt-2 text-xs text-[#E8C9D2]">
             {t(lang, 'Folder:', 'Folder:')} <span className="font-semibold text-white">{folderName}</span>
           </div>
         )}
@@ -699,15 +699,15 @@ export function BpmKeyPage({ lang }: Props) {
         )}
 
         {/* Rename Files settings (same options as Mixed In Key) */}
-        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-          <div className="text-xs font-semibold text-slate-200">
+        <div className="mt-3 rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/60 p-3">
+          <div className="text-xs font-semibold text-[#F5E6EA]">
             {t(
               lang,
               'Should the app rename files after processing?',
               'Kya app analysis ke baad original folder me files rename kare?'
             )}
           </div>
-          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-[#E8C9D2]">
             <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="radio"
@@ -731,10 +731,10 @@ export function BpmKeyPage({ lang }: Props) {
               {t(lang, 'Automatically rename files after processing', 'Analysis ke baad files apne aap rename karo')}
             </label>
           </div>
-          <div className="mt-3 text-xs font-semibold text-slate-200">
+          <div className="mt-3 text-xs font-semibold text-[#F5E6EA]">
             {t(lang, 'What is your naming preference?', 'Naming preference kya ho?')}
           </div>
-          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-[#E8C9D2]">
             {RENAME_PATTERNS.map((p) => (
               <label key={p.id} className="inline-flex cursor-pointer items-center gap-2">
                 <input
@@ -748,28 +748,28 @@ export function BpmKeyPage({ lang }: Props) {
                 <span>
                   {p.label.replace(' (our preferred option)', '')}
                   {p.id === 'original-key-tempo' ? (
-                    <span className="text-slate-500"> {t(lang, '(preferred)', '(preferred)')}</span>
+                    <span className="text-[#B88A96]"> {t(lang, '(preferred)', '(preferred)')}</span>
                   ) : null}
                 </span>
               </label>
             ))}
           </div>
-          <div className="mt-2 text-[11px] text-slate-500">
-            {t(lang, 'Example:', 'Example:')} <span className="text-slate-300">{exampleRenamed}</span> —{' '}
+          <div className="mt-2 text-[11px] text-[#B88A96]">
+            {t(lang, 'Example:', 'Example:')} <span className="text-[#E8C9D2]">{exampleRenamed}</span> —{' '}
             {t(
               lang,
               'files are renamed in the same original folder.',
               'files usi original folder me rename hoti hain.'
             )}
           </div>
-          <div className="mt-3 text-xs font-semibold text-slate-200">
+          <div className="mt-3 text-xs font-semibold text-[#F5E6EA]">
             {t(
               lang,
               'Should the app save files in separate folders by style?',
               'Kya app analysis ke baad files ko style ke hisaab se alag folders me save kare?'
             )}
           </div>
-          <div className="mt-2 flex flex-col gap-1.5 text-xs text-slate-300">
+          <div className="mt-2 flex flex-col gap-1.5 text-xs text-[#E8C9D2]">
             <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="radio"
@@ -797,15 +797,15 @@ export function BpmKeyPage({ lang }: Props) {
               )}
             </label>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500">
+          <div className="mt-2 text-[11px] text-[#B88A96]">
             {t(lang, 'Style folders:', 'Style folders:')}{' '}
-            <span className="text-slate-300">{MUSIC_STYLES.map((s) => s.folder).join(', ')}</span>
+            <span className="text-[#E8C9D2]">{MUSIC_STYLES.map((s) => s.folder).join(', ')}</span>
           </div>
         </div>
       </div>
 
       {analyzing && progress && (
-        <div className="flex items-center gap-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-xs text-indigo-200">
+        <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           <Loader2 className="h-4 w-4 animate-spin" />
           {t(lang, 'Analysing', 'Analyse ho raha hai')} {progress.done}/{progress.total}
           {progress.current ? ` — ${progress.current}` : ''}
@@ -813,7 +813,7 @@ export function BpmKeyPage({ lang }: Props) {
       )}
 
       {infoMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+        <div className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span className="break-all">{infoMsg}</span>
         </div>
@@ -826,9 +826,9 @@ export function BpmKeyPage({ lang }: Props) {
       )}
 
       {tracks.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-slate-800">
+        <div className="overflow-x-auto rounded-xl border border-[#7B2D3B]">
           <table className="w-full text-sm">
-            <thead className="bg-slate-900/80 text-slate-300">
+            <thead className="bg-[#5C1A2E]/80 text-[#E8C9D2]">
               <tr>
                 <th className="px-3 py-2 text-left">#</th>
                 <th className="px-3 py-2 text-left">{t(lang, 'Track', 'Track')}</th>
@@ -848,12 +848,12 @@ export function BpmKeyPage({ lang }: Props) {
                 const nextName =
                   result ? buildRenamedFileName(tr.fileName, result.bpm, result.camelot, renamePattern) : '';
                 return (
-                  <tr key={tr.id} className={`border-t border-slate-800/60 ${isActive ? 'bg-indigo-500/5' : ''}`}>
-                    <td className="px-3 py-2 text-slate-500">{i + 1}</td>
+                  <tr key={tr.id} className={`border-t border-[#7B2D3B]/60 ${isActive ? 'bg-amber-500/5' : ''}`}>
+                    <td className="px-3 py-2 text-[#B88A96]">{i + 1}</td>
                     <td className="max-w-[320px] px-3 py-2">
-                      <div className="break-all text-slate-100">{tr.fileName}</div>
+                      <div className="break-all text-[#FDF2F8]">{tr.fileName}</div>
                       {tr.result?.durationSeconds ? (
-                        <div className="text-[11px] text-slate-500">{formatTime(tr.result.durationSeconds)}</div>
+                        <div className="text-[11px] text-[#B88A96]">{formatTime(tr.result.durationSeconds)}</div>
                       ) : null}
                       {tr.renamed && (
                         <div className="mt-0.5 text-[11px] text-emerald-300">
@@ -861,25 +861,25 @@ export function BpmKeyPage({ lang }: Props) {
                         </div>
                       )}
                       {tr.renamed && nextName === tr.fileName && (
-                        <div className="text-[11px] text-slate-500">{tr.fileName}</div>
+                        <div className="text-[11px] text-[#B88A96]">{tr.fileName}</div>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       {tr.status === 'done' && result ? (
                         <div>
                           <span className="text-base font-extrabold text-white">{Math.round(result.bpm * 10) / 10}</span>
-                          <span className="ml-1 text-[10px] text-slate-500">BPM</span>
+                          <span className="ml-1 text-[10px] text-[#B88A96]">BPM</span>
                           <div className={`text-[11px] ${CONF_COLOR[result.bpmConfidence]}`}>
                             {result.bpmConfidence}
                           </div>
                         </div>
                       ) : tr.status === 'analyzing' || tr.status === 'queued' ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />
+                        <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
                       ) : (
                         <span className="text-xs text-amber-300">—</span>
                       )}
                     </td>
-                    <td className={`px-3 py-2 font-semibold ${tr.status === 'done' && result ? 'text-sky-300' : 'text-slate-500'}`}>
+                    <td className={`px-3 py-2 font-semibold ${tr.status === 'done' && result ? 'text-rose-300' : 'text-[#B88A96]'}`}>
                       {tr.status === 'done' && result ? result.key : '—'}
                       {tr.status === 'error' && tr.error ? (
                         <div className="text-[11px] font-normal text-amber-300">{tr.error}</div>
@@ -896,7 +896,7 @@ export function BpmKeyPage({ lang }: Props) {
                           </div>
                         </div>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-[#B88A96]">—</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
@@ -924,7 +924,7 @@ export function BpmKeyPage({ lang }: Props) {
                               }
                               disabled={analyzing || renaming || organizing}
                               title={t(lang, 'Change style before saving', 'Save karne se pehle style badlein')}
-                              className="mt-1 rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-200"
+                              className="mt-1 rounded-md border border-[#8B3A4A] bg-[#6B1F2A] px-1.5 py-0.5 text-[11px] text-[#F5E6EA]"
                             >
                               {MUSIC_STYLES.map((s) => (
                                 <option key={s.id} value={s.id}>
@@ -935,13 +935,13 @@ export function BpmKeyPage({ lang }: Props) {
                           ) : null}
                         </div>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-[#B88A96]">—</span>
                       )}
                     </td>
                     <td className="px-3 py-2">
                       <button
                         onClick={() => void togglePlay(tr)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-semibold text-slate-100 hover:bg-slate-700"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#8B3A4A] bg-[#6B1F2A]/80 px-2.5 py-1.5 text-xs font-semibold text-[#FDF2F8] hover:bg-[#7B2D3B]"
                       >
                         {isActive && playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                         {isActive && playing ? t(lang, 'Pause', 'Pause') : t(lang, 'Play', 'Play')}
@@ -965,7 +965,7 @@ export function BpmKeyPage({ lang }: Props) {
                           </button>
                         )
                       ) : (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-[#B88A96]">
                           {tr.status === 'done'
                             ? t(lang, 'Folder only', 'Sirf folder me')
                             : '—'}
@@ -983,18 +983,18 @@ export function BpmKeyPage({ lang }: Props) {
       <CamelotChart highlight={detectedCamelot} />
 
       {activeTrack && (
-        <div className="sticky bottom-20 rounded-2xl border border-slate-700 bg-slate-900/95 p-3 shadow-xl md:bottom-4">
+        <div className="sticky bottom-20 rounded-2xl border border-[#8B3A4A] bg-[#5C1A2E]/95 p-3 shadow-xl md:bottom-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => void togglePlay(activeTrack)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-white hover:brightness-110"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white hover:brightness-110"
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-semibold text-slate-100">{activeTrack.fileName}</div>
+              <div className="truncate text-xs font-semibold text-[#FDF2F8]">{activeTrack.fileName}</div>
               <div className="mt-1 flex items-center gap-2">
-                <span className="text-[11px] text-slate-400">{formatTime(currentTime)}</span>
+                <span className="text-[11px] text-[#D4A5B0]">{formatTime(currentTime)}</span>
                 <input
                   type="range"
                   min={0}
@@ -1004,7 +1004,7 @@ export function BpmKeyPage({ lang }: Props) {
                   onChange={(e) => seek(Number(e.target.value))}
                   className="h-1 flex-1 accent-indigo-400"
                 />
-                <span className="text-[11px] text-slate-400">{formatTime(duration)}</span>
+                <span className="text-[11px] text-[#D4A5B0]">{formatTime(duration)}</span>
               </div>
             </div>
           </div>
