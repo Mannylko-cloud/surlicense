@@ -7,6 +7,7 @@ import {
   LiveBpmDetector,
   ONSET_WORKLET_NAME,
   ONSET_WORKLET_SOURCE,
+  type LiveTempoEstimate,
 } from '../lib/liveBpm';
 import type { Language } from '../types';
 
@@ -199,8 +200,26 @@ export function LiveBpmPage({ lang }: Props) {
       // The worklet writes no audio, so this stays silent. It keeps the node processing.
       node.connect(ctx.destination);
       node.port.onmessage = (ev: MessageEvent) => {
-        const rms = typeof ev.data === 'number' && Number.isFinite(ev.data) ? ev.data : 0;
-        const est = detector.pushRms(rms);
+        const data: unknown = ev.data;
+        let rms = 0;
+        let est: LiveTempoEstimate;
+        if (typeof data === 'number' && Number.isFinite(data)) {
+          rms = Math.max(0, data);
+          est = detector.pushRms(rms);
+        } else if (data && typeof data === 'object') {
+          const frame = data as { full?: unknown; low?: unknown; high?: unknown };
+          const full = Number(frame.full);
+          const low = Number(frame.low);
+          const high = Number(frame.high);
+          rms = Number.isFinite(full) ? Math.max(0, full) : 0;
+          est = detector.pushFrame({
+            full: rms,
+            low: Number.isFinite(low) ? Math.max(0, low) : rms,
+            high: Number.isFinite(high) ? Math.max(0, high) : rms,
+          });
+        } else {
+          est = detector.pushRms(0);
+        }
         latestRef.current = {
           bpm: est.bpm,
           confidence: est.confidence,
