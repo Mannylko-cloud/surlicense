@@ -1,0 +1,200 @@
+      {/* PREVIEW & SORT WORKSPACE */}
+      {tracks.length > 0 && (
+        <section className="space-y-4">
+          {/* Summary Pills (Clickable Filters) */}
+          <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
+            <button
+              onClick={() => setFilterCat('all')}
+              className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                filterCat === 'all'
+                  ? 'border-amber-500/60 bg-amber-500/20'
+                  : 'border-[#7B2D3B] bg-[#5C1A2E]/70 hover:border-[#8B3A4A]'
+              }`}
+            >
+              <div className="text-[11px] font-medium text-[#D4A5B0]">{t(lang, 'All Songs', 'Sabhi')}</div>
+              <div className="text-lg font-extrabold text-white">{tracks.length}</div>
+            </button>
+            {(['novex', 'ppl', 'verify', 'royalty_free', 'unknown'] as LicenseCategory[]).map((cat) => {
+              const meta = CATEGORY_META[cat];
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setFilterCat(cat)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    filterCat === cat
+                      ? `${meta.borderClass} ${meta.bgSoftClass}`
+                      : 'border-[#7B2D3B] bg-[#5C1A2E]/70 hover:border-[#8B3A4A]'
+                  }`}
+                >
+                  <div className={`text-[11px] font-semibold ${meta.colorClass}`}>
+                    {lang === 'hi' ? meta.shortHi : meta.shortEn}
+                  </div>
+                  <div className="text-lg font-extrabold text-white">{counts[cat]}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Action Bar (Safe Preview -> Choose Copy/Move -> Execute) */}
+          <div className="glass-card flex flex-col gap-4 rounded-2xl border-amber-500/30 p-4 md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <div className="text-xs font-bold text-white">
+                {t(lang, 'Source:', 'Source:')} <span className="text-amber-300">{sourceName}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-[#D4A5B0]">{t(lang, 'Action:', 'Action chunein:')}</span>
+                <button
+                  onClick={() => {
+                    setAction('copy');
+                    onUpdateSettings({ defaultAction: 'copy' });
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
+                    action === 'copy'
+                      ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
+                      : 'border-[#8B3A4A] bg-[#5C1A2E] text-[#D4A5B0]'
+                  }`}
+                >
+                  <Copy className="h-3 w-3" />
+                  {t(lang, 'Copy (Safe)', 'Copy (Safe)')}
+                </button>
+                <button
+                  onClick={() => {
+                    setAction('move');
+                    onUpdateSettings({ defaultAction: 'move' });
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
+                    action === 'move'
+                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
+                      : 'border-[#8B3A4A] bg-[#5C1A2E] text-[#D4A5B0]'
+                  }`}
+                >
+                  <MoveRight className="h-3 w-3" />
+                  {t(lang, 'Move', 'Move')}
+                </button>
+                <span className="text-[11px] text-[#D4A5B0]">
+                  ({selectedTracks.length} {t(lang, 'selected', 'selected')})
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                disabled={busy}
+                onClick={toggleAutoReverify}
+                role="switch"
+                aria-checked={settings.autoReverify}
+                title="When ON, app re-verifies songs freshly on internet reconnect (and right now if online)"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                  settings.autoReverify
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                    : 'border-[#8B3A4A] bg-[#6B1F2A]/80 text-[#E8C9D2] hover:bg-[#7B2D3B]'
+                }`}
+              >
+                <span
+                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition ${
+                    settings.autoReverify ? 'bg-emerald-500' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
+                      settings.autoReverify ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+                {t(
+                  lang,
+                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`,
+                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`
+                )}
+              </button>
+
+              <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('unknown', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                title="Look up real record labels online for Unknown songs via iTunes India (Free)"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t(lang, `Auto-ID Unknown (${counts.unknown})`, `Unknown Dhoondhein (${counts.unknown})`)}
+              </button>
+
+              <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('all', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
+                title="Double-check ALL tracks against Apple/iTunes India copyright records"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {t(lang, 'Re-verify All Fresh', 'Sabhi Dobara Verify')}
+              </button>
+
+              <button
+                onClick={handleRematchAll}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-3 py-2 text-xs font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t(lang, 'Re-match', 'Dobara Match')}
+              </button>
+
+              <button
+                onClick={() =>
+                  downloadTextFile(
+                    `SurLicense_Report_${new Date().toISOString().slice(0, 10)}.csv`,
+                    buildLicenseReportCsv(tracks, settings.folderNames),
+                    'text/csv'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-3 py-2 text-xs font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B]"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
+                CSV
+              </button>
+
+              {tracks[0]?.source === 'local' && tracks.some((tr) => tr.file) && (
+                <button
+                  disabled={busy || selectedTracks.length === 0}
+                  onClick={handleDownloadZip}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/15 px-3 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-500/25 disabled:opacity-50"
+                >
+                  <FileArchive className="h-3.5 w-3.5" />
+                  ZIP
+                </button>
+              )}
+
+              <button
+                disabled={busy || selectedTracks.length === 0}
+                onClick={handleExecuteSort}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-rose-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {tracks[0]?.source === 'demo'
+                  ? t(lang, 'Preview Sort Result', 'Demo Sort Chalayein')
+                  : action === 'move'
+                    ? t(lang, `Move (${selectedTracks.length})`, `Move Karein (${selectedTracks.length})`)
+                    : t(lang, `Copy (${selectedTracks.length})`, `Copy Karein (${selectedTracks.length})`)}
+              </button>
+            </div>
+          </div>
+
+          {/* Search inside Preview */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D4A5B0]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t(lang, 'Filter scanned songs...', 'Scanned gaano me khojein...')}
+                className="w-full rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/70 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-[#E8C9D2]">
+              <input
+                type="checkbox"
+                checked={visibleTracks.length > 0 && visibleTracks.every((v) => v.selected)}
+                onChange={(e) => toggleSelectVisible(e.target.checked)}
+                className="rounded border-[#9B4A5A] bg-[#5C1A2E] accent-indigo-500"
+              />
+              {t(lang, 'Select all visible', 'Sabhi select karein')}
+            </label>
+          </div>
+
