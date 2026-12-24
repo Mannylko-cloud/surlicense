@@ -1,0 +1,172 @@
+  // ========== EXECUTE SORT ==========
+  const handleExecuteSort = async () => {
+    if (selectedTracks.length === 0) {
+      setErrorMsg(t(lang, 'Select at least 1 song first.', 'Kam se kam 1 gaana select karein.'));
+      return;
+    }
+    resetMessages();
+    setBusy(true);
+    setProgressPct(0);
+
+    try {
+      if (mode === 'demo' || tracks[0]?.source === 'demo') {
+        const simResults: OperationResultItem[] = selectedTracks.map((tr) => ({
+          trackId: tr.id,
+          fileName: tr.fileName,
+          targetFolder: settings.folderNames[tr.assignedCategory],
+          category: tr.assignedCategory,
+          action: 'demo',
+          status: 'success',
+          message: `[Demo] Would ${action.toUpperCase()} → /${settings.folderNames[tr.assignedCategory]}/`,
+        }));
+        setResults(simResults);
+        setInfoMsg(
+          t(
+            lang,
+            `Demo simulation complete! ${simResults.length} tracks mapped to separate license folders.`,
+            `Demo simulation complete! ${simResults.length} gaane alag licence folders me sort hone ke liye ready dikhaye gaye.`
+          )
+        );
+        return;
+      }
+
+      if (tracks[0]?.source === 'gdrive') {
+        if (!googleToken) throw new Error('Google Drive session expired. Please reconnect.');
+        const { results: gRes, undoRecord } = await executeGoogleDriveSort(
+          googleToken,
+          currentDriveFolder.id,
+          tracks,
+          settings.folderNames,
+          action,
+          (done, total, name) => {
+            setProgressPct(Math.round((done / total) * 100));
+            setProgressText(`${action === 'move' ? 'Moving' : 'Copying'} (${done}/${total}): ${name}`);
+          }
+        );
+        setResults(gRes);
+        if (undoRecord) onPushUndo(undoRecord);
+        const ok = gRes.filter((r) => r.status === 'success').length;
+        const fail = gRes.filter((r) => r.status === 'error').length;
+        setInfoMsg(
+          t(
+            lang,
+            `Google Drive ${action} complete: ${ok} succeeded, ${fail} failed.`,
+            `Google Drive ${action} poora hua: ${ok} success, ${fail} error.`
+          )
+        );
+        return;
+      }
+
+      if (localDirHandle) {
+        const lRes = await executeLocalSort(
+          localDirHandle,
+          tracks,
+          settings.folderNames,
+          action,
+          (done, total, name) => {
+            setProgressPct(Math.round((done / total) * 100));
+            setProgressText(`${action === 'move' ? 'Moving' : 'Copying'} (${done}/${total}): ${name}`);
+          }
+        );
+        setResults(lRes);
+        const ok = lRes.filter((r) => r.status === 'success').length;
+        const fail = lRes.filter((r) => r.status === 'error').length;
+        setInfoMsg(
+          t(
+            lang,
+            `Local folder ${action} complete: ${ok} succeeded, ${fail} failed.`,
+            `Local folder ${action} poora hua: ${ok} success, ${fail} error.`
+          )
+        );
+      } else {
+        // Fallback: Pack organized ZIP for mobile / uploaded files
+        const { included, results: zRes } = await downloadOrganizedZip(
+          tracks,
+          settings.folderNames,
+          (pct, text) => {
+            setProgressPct(pct);
+            setProgressText(text);
+          }
+        );
+        setResults(zRes);
+        setInfoMsg(
+          t(
+            lang,
+            `Organized ZIP downloaded with ${included} songs sorted into separate folders + CSV report!`,
+            `Organized ZIP download ho gaya (${included} gaane alag folders me + CSV report)!`
+          )
+        );
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Sort operation failed.');
+    } finally {
+      setBusy(false);
+      setProgressText('');
+      setProgressPct(null);
+    }
+  };
+
+  const handleDownloadZip = async () => {
+    if (selectedTracks.length === 0) return;
+    resetMessages();
+    setBusy(true);
+    try {
+      const { included, results: zRes } = await downloadOrganizedZip(
+        tracks,
+        settings.folderNames,
+        (pct, text) => {
+          setProgressPct(pct);
+          setProgressText(text);
+        }
+      );
+      setResults(zRes);
+      setInfoMsg(
+        t(
+          lang,
+          `Downloaded ZIP with ${included} sorted songs & license report!`,
+          `${included} gaano aur CSV report ka ZIP download ho gaya!`
+        )
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to build ZIP.');
+    } finally {
+      setBusy(false);
+      setProgressText('');
+      setProgressPct(null);
+    }
+  };
+
+  const handleUndoGDrive = async (rec: UndoRecord) => {
+    if (!googleToken) {
+      setErrorMsg(
+        t(
+          lang,
+          'Reconnect Google Drive first to undo this move.',
+          'Undo karne ke liye pehle Google Drive connect karein.'
+        )
+      );
+      return;
+    }
+    setBusy(true);
+    setProgressText(t(lang, 'Restoring files to original Drive folder...', 'Files ko purane Drive folder me wapas bhej rahe hain...'));
+    try {
+      const { restored, failed } = await undoGoogleDriveMove(googleToken, rec, (d, tot) => {
+        setProgressPct(Math.round((d / tot) * 100));
+      });
+      onRemoveUndo(rec.id);
+      setInfoMsg(
+        t(
+          lang,
+          `Undo complete: ${restored} files restored, ${failed} failed.`,
+          `Undo complete: ${restored} files wapas aa gayi, ${failed} failed.`
+        )
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Undo failed.');
+    } finally {
+      setBusy(false);
+      setProgressText('');
+      setProgressPct(null);
+    }
+  };
+
