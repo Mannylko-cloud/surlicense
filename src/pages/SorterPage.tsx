@@ -65,6 +65,18 @@ import type {
   UndoRecord,
 } from '../types';
 
+interface Props {
+  lang: AppSettings['language'];
+  settings: AppSettings;
+  onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  allLabels: LabelEntry[];
+  initialMode: SorterMode;
+  onRecordScan: (entry: ScanHistoryEntry) => void;
+  undoRecords: UndoRecord[];
+  onPushUndo: (rec: UndoRecord) => void;
+  onRemoveUndo: (id: string) => void;
+}
+
 function formatSize(bytes: number): string {
   if (!bytes) return '—';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -103,16 +115,20 @@ export function SorterPage({
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  // Filters
   const [filterCat, setFilterCat] = useState<'all' | LicenseCategory>('all');
   const [search, setSearch] = useState('');
 
+  // Folder & Action Settings
   const [showFolderSettings, setShowFolderSettings] = useState(false);
   const [action, setAction] = useState<SortAction>(settings.defaultAction);
 
+  // Local FS Handle
   const [localDirHandle, setLocalDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
   const filePickerRef = useRef<HTMLInputElement>(null);
   const folderFallbackRef = useRef<HTMLInputElement>(null);
 
+  // Google Drive State
   const [googleToken, setGoogleToken] = useState('');
   const [showGoogleGuide, setShowGoogleGuide] = useState(false);
   const [driveBreadcrumb, setDriveBreadcrumb] = useState<Array<{ id: string; name: string }>>([
@@ -121,6 +137,7 @@ export function SorterPage({
   const [driveFolders, setDriveFolders] = useState<GoogleDriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
 
+  // Execution results
   const [results, setResults] = useState<OperationResultItem[]>([]);
   const lookupAbortRef = useRef<AbortController | null>(null);
   const busyRef = useRef(false);
@@ -142,6 +159,7 @@ export function SorterPage({
     setMode(initialMode);
   }, [initialMode]);
 
+  // Auto re-verify when the device reconnects to the internet (switch must be ON).
   useEffect(() => {
     const onOnline = () => {
       if (!settingsRef.current.autoReverify) return;
@@ -178,6 +196,7 @@ export function SorterPage({
     setInfoMsg('');
   };
 
+  // ========== DEMO SCAN ==========
   const runDemoScan = () => {
     resetMessages();
     setResults([]);
@@ -219,6 +238,7 @@ export function SorterPage({
     );
   };
 
+  // ========== LOCAL FOLDER SCAN ==========
   const handlePickLocalFolder = async () => {
     resetMessages();
     setResults([]);
@@ -318,6 +338,7 @@ export function SorterPage({
     }
   };
 
+  // ========== GOOGLE DRIVE ==========
   const loadFoldersFor = async (token: string, parentId: string) => {
     setLoadingFolders(true);
     try {
@@ -428,6 +449,7 @@ export function SorterPage({
     }
   };
 
+  // ========== ONLINE AUTO-IDENTIFY (iTunes India Label Lookup) ==========
   const runOnlineLookup = async (
     targets: ScannedTrack[],
     auto = false,
@@ -461,6 +483,7 @@ export function SorterPage({
         );
 
         try {
+          // Try the clean title first, then fall back to title + artist / filename.
           let lookup = await lookupTrackOnline(queries[0] || query, controller.signal, forceRefresh);
           for (let qi = 1; qi < queries.length && !lookup.found; qi++) {
             lookup = await lookupTrackOnline(queries[qi], controller.signal, forceRefresh);
@@ -476,6 +499,7 @@ export function SorterPage({
           setTracks((prev) =>
             prev.map((item) => {
               if (item.id !== tr.id || item.confidence === 'manual') return item;
+              // Keep high-confidence ID3/custom match if online returned unknown
               const shouldReplace =
                 match.category !== 'unknown' || item.assignedCategory === 'unknown';
               return {
@@ -494,6 +518,7 @@ export function SorterPage({
             })
           );
 
+          // Gentle pacing for uncached iTunes requests
           if (lookup.source !== 'cache' && i + 1 < targets.length) {
             await new Promise((res) => setTimeout(res, 180));
           }
@@ -525,6 +550,7 @@ export function SorterPage({
   };
   runOnlineLookupRef.current = runOnlineLookup;
 
+  // Auto re-verify switch: turning ON immediately re-checks every song freshly (if online).
   const toggleAutoReverify = () => {
     const next = !settings.autoReverify;
     onUpdateSettings({ autoReverify: next });
@@ -575,6 +601,7 @@ export function SorterPage({
     await runOnlineLookup(targets, false, forceRefresh);
   };
 
+  // ========== RE-MATCH & OVERRIDE ==========
   const handleRematchAll = () => {
     setTracks((prev) =>
       prev.map((tr) => {
@@ -628,6 +655,7 @@ export function SorterPage({
     );
   };
 
+  // ========== EXECUTE SORT ==========
   const handleExecuteSort = async () => {
     if (selectedTracks.length === 0) {
       setErrorMsg(t(lang, 'Select at least 1 song first.', 'Kam se kam 1 gaana select karein.'));
@@ -708,6 +736,7 @@ export function SorterPage({
           )
         );
       } else {
+        // Fallback: Pack organized ZIP for mobile / uploaded files
         const { included, results: zRes } = await downloadOrganizedZip(
           tracks,
           settings.folderNames,
@@ -800,6 +829,7 @@ export function SorterPage({
 
   return (
     <div className="space-y-5">
+      {/* Header */}
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-white md:text-3xl">
@@ -823,6 +853,7 @@ export function SorterPage({
         </button>
       </div>
 
+      {/* Customizable Folder Names */}
       {showFolderSettings && (
         <div className="glass-card rounded-2xl p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -863,6 +894,7 @@ export function SorterPage({
         </div>
       )}
 
+      {/* Mode Switcher */}
       <div className="grid grid-cols-3 gap-2 rounded-2xl border border-[#7B2D3B] bg-[#5C1A2E]/60 p-1.5">
         <button
           onClick={() => {
@@ -908,6 +940,7 @@ export function SorterPage({
         </button>
       </div>
 
+      {/* Mode Control Panel */}
       <section className="glass-card rounded-2xl p-5">
         {mode === 'local' && (
           <div className="space-y-4">
@@ -967,6 +1000,7 @@ export function SorterPage({
                 type="file"
                 multiple
                 accept="audio/*"
+                // @ts-expect-error webkitdirectory is supported in Chromium/Safari
                 webkitdirectory=""
                 onChange={handleFallbackFiles}
                 className="hidden"
@@ -1062,6 +1096,7 @@ export function SorterPage({
                   </div>
                 </div>
 
+                {/* Folder Browser Grid */}
                 <div className="max-h-48 overflow-y-auto rounded-xl border border-[#7B2D3B] bg-[#3D1020]/60 p-2 scrollbar-thin">
                   {loadingFolders ? (
                     <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#D4A5B0]">
@@ -1151,6 +1186,7 @@ export function SorterPage({
         )}
       </section>
 
+      {/* Progress / Status Messages */}
       {busy && (
         <div className="glass-card rounded-2xl border-amber-500/40 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -1193,8 +1229,10 @@ export function SorterPage({
         </div>
       )}
 
+      {/* PREVIEW & SORT WORKSPACE */}
       {tracks.length > 0 && (
         <section className="space-y-4">
+          {/* Summary Pills (Clickable Filters) */}
           <div className="grid grid-cols-3 gap-2 md:grid-cols-6">
             <button
               onClick={() => setFilterCat('all')}
@@ -1228,6 +1266,7 @@ export function SorterPage({
             })}
           </div>
 
+          {/* Action Bar (Safe Preview -> Choose Copy/Move -> Execute) */}
           <div className="glass-card flex flex-col gap-4 rounded-2xl border-amber-500/30 p-4 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1">
               <div className="text-xs font-bold text-white">
@@ -1247,7 +1286,7 @@ export function SorterPage({
                   }`}
                 >
                   <Copy className="h-3 w-3" />
-                  {t(lang, 'Copy', 'Copy')}
+                  {t(lang, 'Copy (Safe)', 'Copy (Safe)')}
                 </button>
                 <button
                   onClick={() => {
@@ -1256,202 +1295,260 @@ export function SorterPage({
                   }}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
                     action === 'move'
-                      ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
+                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
                       : 'border-[#8B3A4A] bg-[#5C1A2E] text-[#D4A5B0]'
                   }`}
                 >
                   <MoveRight className="h-3 w-3" />
                   {t(lang, 'Move', 'Move')}
                 </button>
+                <span className="text-[11px] text-[#D4A5B0]">
+                  ({selectedTracks.length} {t(lang, 'selected', 'selected')})
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap gap-2">
+              <button
+                disabled={busy}
+                onClick={toggleAutoReverify}
+                role="switch"
+                aria-checked={settings.autoReverify}
+                title="When ON, app re-verifies songs freshly on internet reconnect (and right now if online)"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+                  settings.autoReverify
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                    : 'border-[#8B3A4A] bg-[#6B1F2A]/80 text-[#E8C9D2] hover:bg-[#7B2D3B]'
+                }`}
+              >
+                <span
+                  className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition ${
+                    settings.autoReverify ? 'bg-emerald-500' : 'bg-slate-600'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
+                      settings.autoReverify ? 'translate-x-3.5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </span>
+                {t(
+                  lang,
+                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`,
+                  `Auto Re-verify: ${settings.autoReverify ? 'ON' : 'OFF'}`
+                )}
+              </button>
+
+              <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('unknown', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/45 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+                title="Look up real record labels online for Unknown songs via iTunes India (Free)"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {t(lang, `Auto-ID Unknown (${counts.unknown})`, `Unknown Dhoondhein (${counts.unknown})`)}
+              </button>
+
+              <button
+                disabled={busy}
+                onClick={() => handleOnlineLookup('all', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-50"
+                title="Double-check ALL tracks against Apple/iTunes India copyright records"
+              >
+                <Search className="h-3.5 w-3.5" />
+                {t(lang, 'Re-verify All Fresh', 'Sabhi Dobara Verify')}
+              </button>
+
+              <button
+                onClick={handleRematchAll}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-3 py-2 text-xs font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B]"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t(lang, 'Re-match', 'Dobara Match')}
+              </button>
+
+              <button
+                onClick={() =>
+                  downloadTextFile(
+                    `SurLicense_Report_${new Date().toISOString().slice(0, 10)}.csv`,
+                    buildLicenseReportCsv(tracks, settings.folderNames),
+                    'text/csv'
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-3 py-2 text-xs font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B]"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
+                CSV
+              </button>
+
+              {tracks[0]?.source === 'local' && tracks.some((tr) => tr.file) && (
+                <button
+                  disabled={busy || selectedTracks.length === 0}
+                  onClick={handleDownloadZip}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-purple-500/40 bg-purple-500/15 px-3 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-500/25 disabled:opacity-50"
+                >
+                  <FileArchive className="h-3.5 w-3.5" />
+                  ZIP
+                </button>
+              )}
+
               <button
                 disabled={busy || selectedTracks.length === 0}
                 onClick={handleExecuteSort}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-amber-500/25 transition hover:brightness-110 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-rose-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 disabled:opacity-50"
               >
-                <FolderPlus className="h-4 w-4" />
-                {t(lang, 'Sort Selected', 'Selected Sort Karein')} ({selectedTracks.length})
-              </button>
-              <button
-                disabled={busy || selectedTracks.length === 0}
-                onClick={handleDownloadZip}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
-              >
-                <Download className="h-4 w-4 text-amber-300" />
-                {t(lang, 'Download ZIP', 'ZIP Download')}
-              </button>
-              <button
-                disabled={busy}
-                onClick={handleRematchAll}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#FDF2F8] transition hover:bg-[#7B2D3B] disabled:opacity-50"
-              >
-                <RefreshCw className="h-4 w-4 text-amber-300" />
-                {t(lang, 'Re-match All', 'Sabhi Re-match')}
+                <Download className="h-3.5 w-3.5" />
+                {tracks[0]?.source === 'demo'
+                  ? t(lang, 'Preview Sort Result', 'Demo Sort Chalayein')
+                  : action === 'move'
+                    ? t(lang, `Move (${selectedTracks.length})`, `Move Karein (${selectedTracks.length})`)
+                    : t(lang, `Copy (${selectedTracks.length})`, `Copy Karein (${selectedTracks.length})`)}
               </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#D4A5B0]">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => toggleSelectVisible(true)}
-                className="rounded-lg bg-[#5C1A2E]/80 px-2.5 py-1 font-semibold text-[#F5E6EA] hover:bg-[#6B1F2A]"
-              >
-                {t(lang, 'Select Visible', 'Visible Select')}
-              </button>
-              <button
-                onClick={() => toggleSelectVisible(false)}
-                className="rounded-lg bg-[#5C1A2E]/80 px-2.5 py-1 font-semibold text-[#F5E6EA] hover:bg-[#6B1F2A]"
-              >
-                {t(lang, 'Deselect Visible', 'Visible Deselect')}
-              </button>
+          {/* Search inside Preview */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#D4A5B0]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t(lang, 'Filter scanned songs...', 'Scanned gaano me khojein...')}
+                className="w-full rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/70 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+              />
             </div>
-            <div>
-              {t(lang, 'Showing', 'Dikhaye ja rahe hain')} {visibleTracks.length} / {tracks.length}
-            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-[#E8C9D2]">
+              <input
+                type="checkbox"
+                checked={visibleTracks.length > 0 && visibleTracks.every((v) => v.selected)}
+                onChange={(e) => toggleSelectVisible(e.target.checked)}
+                className="rounded border-[#9B4A5A] bg-[#5C1A2E] accent-indigo-500"
+              />
+              {t(lang, 'Select all visible', 'Sabhi select karein')}
+            </label>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[#7B2D3B] bg-[#3D1020]/60 scrollbar-thin">
-            <table className="min-w-full text-xs">
-              <thead className="bg-[#5C1A2E]/80 text-[#E8C9D2]">
-                <tr>
-                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Sel', 'Sel')}</th>
-                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'File Name', 'File Name')}</th>
-                  <th className="hidden px-3 py-2.5 text-left font-semibold md:table-cell">{t(lang, 'Artist / Title', 'Artist / Title')}</th>
-                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Category', 'Category')}</th>
-                  <th className="hidden px-3 py-2.5 text-left font-semibold sm:table-cell">{t(lang, 'Matched By', 'Kaise Mila')}</th>
-                  <th className="hidden px-3 py-2.5 text-left font-semibold lg:table-cell">{t(lang, 'Size', 'Size')}</th>
-                  <th className="px-3 py-2.5 text-left font-semibold">{t(lang, 'Override', 'Override')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#7B2D3B]/60">
-                {visibleTracks.map((tr) => {
-                  const meta = CATEGORY_META[tr.assignedCategory];
-                  return (
-                    <tr key={tr.id} className="hover:bg-[#5C1A2E]/40">
-                      <td className="px-3 py-2.5">
-                        <input
-                          type="checkbox"
-                          checked={tr.selected}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setTracks((prev) =>
-                              prev.map((item) =>
-                                item.id === tr.id ? { ...item, selected: checked } : item
-                              )
-                            );
-                          }}
-                          className="rounded border-[#9B4A5A] bg-[#5C1A2E] accent-amber-500"
-                        />
-                      </td>
-                      <td className="max-w-[200px] px-3 py-2.5">
-                        <div className="truncate font-medium text-[#FDF2F8]" title={tr.fileName}>
-                          {tr.fileName}
-                        </div>
-                        <div className="truncate text-[10px] text-[#D4A5B0] md:hidden">
-                          {tr.metadata.artist || tr.metadata.title || '—'}
-                        </div>
-                      </td>
-                      <td className="hidden max-w-[180px] px-3 py-2.5 md:table-cell">
-                        <div className="truncate text-[#F5E6EA]">{tr.metadata.artist || '—'}</div>
-                        <div className="truncate text-[10px] text-[#D4A5B0]">{tr.metadata.title || '—'}</div>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${meta.borderClass} ${meta.bgSoftClass} ${meta.colorClass}`}>
-                          {lang === 'hi' ? meta.shortHi : meta.shortEn}
-                        </span>
-                      </td>
-                      <td className="hidden px-3 py-2.5 sm:table-cell">
-                        <span className="text-[#D4A5B0]">{tr.matchedBy || '—'}</span>
-                      </td>
-                      <td className="hidden px-3 py-2.5 lg:table-cell">
-                        <span className="text-[#D4A5B0]">{formatSize(tr.size)}</span>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <select
-                          value={tr.assignedCategory}
-                          onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
-                          className="rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2 py-1 text-[11px] text-[#F5E6EA] focus:border-amber-500 focus:outline-none"
-                        >
-                          <option value="novex">Novex</option>
-                          <option value="ppl">PPL</option>
-                          <option value="verify">Verify</option>
-                          <option value="royalty_free">Royalty-Free</option>
-                          <option value="unknown">Unknown</option>
-                        </select>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {results.length > 0 && (
-            <div className="glass-card rounded-2xl p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#E8C9D2]">
-                  {t(lang, 'Sort Results', 'Sort Results')}
-                </div>
-                <button
-                  onClick={() => setResults([])}
-                  className="rounded-lg bg-[#5C1A2E]/80 px-2 py-1 text-[11px] font-semibold text-[#D4A5B0] hover:bg-[#6B1F2A]"
+          {/* Preview Track Table / Responsive Cards */}
+          <div className="glass-card overflow-hidden rounded-2xl">
+            <div className="divide-y divide-slate-800/80">
+              {visibleTracks.map((tr) => (
+                <div
+                  key={tr.id}
+                  className="flex flex-col gap-3 p-3.5 transition hover:bg-[#6B1F2A]/30 md:flex-row md:items-center md:justify-between md:px-4"
                 >
-                  {t(lang, 'Clear', 'Clear')}
-                </button>
-              </div>
-              <div className="max-h-48 overflow-y-auto scrollbar-thin">
-                <table className="min-w-full text-xs">
-                  <thead className="bg-[#5C1A2E]/80 text-[#E8C9D2]">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-semibold">Status</th>
-                      <th className="px-3 py-2 text-left font-semibold">File</th>
-                      <th className="px-3 py-2 text-left font-semibold">Target Folder</th>
-                      <th className="px-3 py-2 text-left font-semibold">Message</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#7B2D3B]/60">
-                    {results.map((r, idx) => (
-                      <tr key={`${r.trackId}-${idx}`}>
-                        <td className="px-3 py-2">
-                          {r.status === 'success' ? (
-                            <span className="text-emerald-300">✓</span>
-                          ) : r.status === 'error' ? (
-                            <span className="text-rose-300">✗</span>
-                          ) : (
-                            <span className="text-amber-300">•</span>
-                          )}
-                        </td>
-                        <td className="max-w-[150px] truncate px-3 py-2 text-[#F5E6EA]">{r.fileName}</td>
-                        <td className="px-3 py-2 text-[#D4A5B0]">{r.targetFolder}</td>
-                        <td className="px-3 py-2 text-[#D4A5B0]">{r.message}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={tr.selected}
+                      onChange={(e) =>
+                        setTracks((prev) =>
+                          prev.map((x) =>
+                            x.id === tr.id ? { ...x, selected: e.target.checked } : x
+                          )
+                        )
+                      }
+                      className="mt-1 rounded border-[#9B4A5A] bg-[#5C1A2E] accent-indigo-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">
+                        {tr.fileName}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#D4A5B0]">
+                        <span>{formatSize(tr.size)}</span>
+                        {tr.metadata.artist && <span>• {tr.metadata.artist}</span>}
+                        {tr.metadata.publisher && (
+                          <span className="text-amber-300/90">• Tag: {tr.metadata.publisher}</span>
+                        )}
+                        {!tr.metadata.publisher && tr.metadata.copyright && (
+                          <span className="text-amber-300/90">• {tr.metadata.copyright}</span>
+                        )}
+                        {tr.onlineLookup?.copyright && (
+                          <span className="text-emerald-300 font-medium">
+                            • Online: {tr.onlineLookup.copyright}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-semibold uppercase ${
+                            tr.confidence === 'high'
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : tr.confidence === 'manual'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : tr.confidence === 'medium'
+                                  ? 'bg-amber-500/15 text-amber-300'
+                                  : 'bg-[#7B2D3B]/60 text-[#E8C9D2]'
+                          }`}
+                        >
+                          {tr.confidence}
+                        </span>
+                        <span className="truncate text-[#D4A5B0]">{tr.matchedBy}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 pl-7 md:pl-0">
+                    <CategoryBadge category={tr.assignedCategory} lang={lang} />
+                    <select
+                      value={tr.assignedCategory}
+                      onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
+                      aria-label="Override license folder"
+                      className="rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2 py-1 text-xs text-[#F5E6EA] focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="novex">→ {settings.folderNames.novex}</option>
+                      <option value="ppl">→ {settings.folderNames.ppl}</option>
+                      <option value="verify">→ {settings.folderNames.verify}</option>
+                      <option value="royalty_free">→ {settings.folderNames.royalty_free}</option>
+                      <option value="unknown">→ {settings.folderNames.unknown}</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
+              {visibleTracks.length === 0 && (
+                <div className="p-8 text-center text-xs text-[#D4A5B0]">
+                  {t(lang, 'No tracks match your filter.', 'Is filter me koi gaana nahi hai.')}
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </section>
       )}
 
-      {tracks.length === 0 && !busy && (
-        <div className="glass-card rounded-2xl p-8 text-center">
-          <FolderOpen className="mx-auto h-12 w-12 text-[#8B3A4A]" />
-          <p className="mt-3 text-sm font-medium text-[#D4A5B0]">
-            {t(
-              lang,
-              'No songs scanned yet. Select a folder above or try the Demo Playlist!',
-              'Abhi tak koi gaana scan nahi hua. Upar se folder chunein ya Demo Playlist try karein!'
-            )}
-          </p>
-        </div>
+      {/* EXECUTION RESULTS LOG */}
+      {results.length > 0 && (
+        <section className="glass-card rounded-2xl p-5">
+          <h2 className="mb-3 text-sm font-bold text-white">
+            {t(lang, 'Sort Execution Log', 'Sort Execution Report')} ({results.length})
+          </h2>
+          <div className="max-h-72 space-y-1.5 overflow-y-auto scrollbar-thin">
+            {results.map((r, i) => (
+              <div
+                key={`${r.trackId}-${i}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/60 px-3 py-2 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold text-[#FDF2F8]">{r.fileName}</span>
+                  <div className="text-[11px] text-[#D4A5B0]">{r.message}</div>
+                </div>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    r.status === 'success'
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : r.status === 'skipped'
+                        ? 'bg-amber-500/15 text-amber-300'
+                        : 'bg-rose-500/15 text-rose-300'
+                  }`}
+                >
+                  {r.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
-      <GoogleSetupModal open={showGoogleGuide} onClose={() => setShowGoogleGuide(false)} />
+      <GoogleSetupModal open={showGoogleGuide} onClose={() => setShowGoogleGuide(false)} lang={lang} />
     </div>
   );
 }
