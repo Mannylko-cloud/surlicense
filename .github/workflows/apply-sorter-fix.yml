@@ -1,0 +1,21 @@
+name: Apply SorterPage fix
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.sorter_patch/**'
+      - '.github/workflows/apply-sorter-fix.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild SorterPage.tsx from patch parts
+        run: |
+          cat .sorter_patch/part01.txt .sorter_patch/part02.txt .sorter_patch/part03.txt .sorter_patch/part04.txt .sorter_patch/part05.txt .sorter_patch/part06.txt .sorter_patch/part07.txt .sorter_patch/part08.txt .sorter_patch/part09.txt .sorter_patch/part10.txt .sorter_patch/part11.txt .sorter_patch/part12.txt .sorter_patch/part13.txt > src/pages/SorterPage.tsx
+          git config user.name "Mannylko-cloud"
+          git config user.email "extrawork394@gmail.com"
+          git add src/pages/SorterPage.tsx
+          if git diff --cached --quiet; then echo "No change"; else git commit -m "Restore SorterPage.tsx from local working tree (fix build errors)"; git push; fi
