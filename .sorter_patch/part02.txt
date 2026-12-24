@@ -1,0 +1,100 @@
+  // ========== LOCAL FOLDER SCAN ==========
+  const handlePickLocalFolder = async () => {
+    resetMessages();
+    setResults([]);
+    try {
+      const handle = await pickLocalDirectory();
+      if (!handle) return;
+      setBusy(true);
+      setProgressText(t(lang, 'Scanning folder & reading ID3 tags...', 'Folder scan aur ID3 tags padh rahe hain...'));
+      setLocalDirHandle(handle);
+
+      const scanned = await scanLocalDirectoryHandle(
+        handle,
+        allLabels,
+        settings.includeSubfolders,
+        settings.folderNames,
+        (n, name) => setProgressText(`Scanning #${n}: ${name}`)
+      );
+
+      setTracks(scanned);
+      setSourceName(handle.name);
+      onRecordScan({
+        id: `scan-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        source: 'local',
+        sourceName: handle.name,
+        totalFiles: scanned.length,
+        counts: countByCategory(scanned),
+      });
+
+      if (scanned.length === 0) {
+        setInfoMsg(
+          t(
+            lang,
+            'No audio files (.mp3, .wav, .m4a, .flac, .aac, .ogg) found in this folder.',
+            'Is folder me koi audio file (.mp3, .wav, .m4a, .flac, .aac) nahi mili.'
+          )
+        );
+      } else {
+        setInfoMsg(
+          t(
+            lang,
+            `Scanned ${scanned.length} audio files from "${handle.name}". Review preview below before sorting!`,
+            `"${handle.name}" se ${scanned.length} gaane scan ho gaye! Neeche preview check karke Move ya Copy chunein.`
+          )
+        );
+      }
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : t(lang, 'Failed to open local folder.', 'Local folder kholne me error aaya.')
+      );
+    } finally {
+      setBusy(false);
+      setProgressText('');
+    }
+  };
+
+  const handleFallbackFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    resetMessages();
+    setResults([]);
+    setLocalDirHandle(null);
+    setBusy(true);
+    try {
+      const scanned = await scanLocalFileList(files, allLabels, (i, total, name) => {
+        setProgressPct(Math.round((i / total) * 100));
+        setProgressText(`Reading (${i}/${total}): ${name}`);
+      });
+      setTracks(scanned);
+      setSourceName(
+        t(lang, `Selected Files (${scanned.length})`, `Chuni Hui Files (${scanned.length})`)
+      );
+      onRecordScan({
+        id: `scan-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        source: 'local',
+        sourceName: `Uploaded Audio (${scanned.length})`,
+        totalFiles: scanned.length,
+        counts: countByCategory(scanned),
+      });
+      setInfoMsg(
+        t(
+          lang,
+          `Scanned ${scanned.length} songs! Use "Download Organized ZIP" to save them into separate folders on mobile or laptop.`,
+          `${scanned.length} gaane scan ho gaye! "Download Organized ZIP" dabakar alag folders me seedha save kar lo.`
+        )
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to scan files.');
+    } finally {
+      setBusy(false);
+      setProgressText('');
+      setProgressPct(null);
+      e.target.value = '';
+    }
+  };
+
