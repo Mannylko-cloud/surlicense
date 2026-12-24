@@ -1,0 +1,240 @@
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Cloud,
+  Download,
+  FileArchive,
+  FileSpreadsheet,
+  Folder,
+  FolderOpen,
+  FolderPlus,
+  HardDrive,
+  HelpCircle,
+  Loader2,
+  LogOut,
+  MoveRight,
+  Copy,
+  RefreshCw,
+  Search,
+  Settings2,
+  Sparkles,
+  Undo2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CategoryBadge } from '../components/CategoryBadge';
+import { GoogleSetupModal } from '../components/GoogleSetupModal';
+import { DEMO_TRACKS_RAW } from '../data/labels';
+import { CATEGORY_META, t } from '../i18n';
+import {
+  executeGoogleDriveSort,
+  listDriveFolders,
+  requestGoogleAccessToken,
+  scanGoogleDriveFolder,
+  undoGoogleDriveMove,
+} from '../lib/googleDrive';
+import {
+  buildCleanSearchQuery,
+  buildSearchQueries,
+  classifyOnlineResult,
+  lookupTrackOnline,
+} from '../lib/labelLookup';
+import {
+  buildLicenseReportCsv,
+  downloadOrganizedZip,
+  executeLocalSort,
+  pickLocalDirectory,
+  scanLocalDirectoryHandle,
+  scanLocalFileList,
+  supportsDirectoryPicker,
+} from '../lib/localDrive';
+import { classifyTrack } from '../lib/matcher';
+import { downloadTextFile } from '../lib/storage';
+import type {
+  AppSettings,
+  GoogleDriveFolder,
+  LabelEntry,
+  LicenseCategory,
+  OperationResultItem,
+  ScannedTrack,
+  ScanHistoryEntry,
+  SortAction,
+  SorterMode,
+  UndoRecord,
+} from '../types';
+
+interface Props {
+  lang: AppSettings['language'];
+  settings: AppSettings;
+  onUpdateSettings: (patch: Partial<AppSettings>) => void;
+  allLabels: LabelEntry[];
+  initialMode: SorterMode;
+  onRecordScan: (entry: ScanHistoryEntry) => void;
+  undoRecords: UndoRecord[];
+  onPushUndo: (rec: UndoRecord) => void;
+  onRemoveUndo: (id: string) => void;
+}
+
+function formatSize(bytes: number): string {
+  if (!bytes) return '—';
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function countByCategory(tracks: ScannedTrack[]): Record<LicenseCategory, number> {
+  const counts: Record<LicenseCategory, number> = {
+    novex: 0,
+    ppl: 0,
+    verify: 0,
+    royalty_free: 0,
+    unknown: 0,
+  };
+  for (const tr of tracks) counts[tr.assignedCategory]++;
+  return counts;
+}
+
+export function SorterPage({
+  lang,
+  settings,
+  onUpdateSettings,
+  allLabels,
+  initialMode,
+  onRecordScan,
+  undoRecords,
+  onPushUndo,
+  onRemoveUndo,
+}: Props) {
+  const [mode, setMode] = useState<SorterMode>(initialMode);
+  const [tracks, setTracks] = useState<ScannedTrack[]>([]);
+  const [sourceName, setSourceName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [progressText, setProgressText] = useState('');
+  const [progressPct, setProgressPct] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+
+  // Filters
+  const [filterCat, setFilterCat] = useState<'all' | LicenseCategory>('all');
+  const [search, setSearch] = useState('');
+
+  // Folder & Action Settings
+  const [showFolderSettings, setShowFolderSettings] = useState(false);
+  const [action, setAction] = useState<SortAction>(settings.defaultAction);
+
+  // Local FS Handle
+  const [localDirHandle, setLocalDirHandle] = useState<FileSystemDirectoryHandle | null>(null);
+  const filePickerRef = useRef<HTMLInputElement>(null);
+  const folderFallbackRef = useRef<HTMLInputElement>(null);
+
+  // Google Drive State
+  const [googleToken, setGoogleToken] = useState('');
+  const [showGoogleGuide, setShowGoogleGuide] = useState(false);
+  const [driveBreadcrumb, setDriveBreadcrumb] = useState<Array<{ id: string; name: string }>>([
+    { id: 'root', name: 'My Drive' },
+  ]);
+  const [driveFolders, setDriveFolders] = useState<GoogleDriveFolder[]>([]);
+  const [loadingFolders, setLoadingFolders] = useState(false);
+
+  // Execution results
+  const [results, setResults] = useState<OperationResultItem[]>([]);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const busyRef = useRef(false);
+  const tracksRef = useRef<ScannedTrack[]>([]);
+  const settingsRef = useRef(settings);
+  const labelsRef = useRef(allLabels);
+  const langRef = useRef(lang);
+  const runOnlineLookupRef = useRef<
+    (targets: ScannedTrack[], auto?: boolean, forceRefresh?: boolean) => Promise<void>
+  >(async () => {});
+  busyRef.current = busy;
+  tracksRef.current = tracks;
+  settingsRef.current = settings;
+  labelsRef.current = allLabels;
+  langRef.current = lang;
+  const canUseFsPicker = supportsDirectoryPicker();
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  // Auto re-verify when the device reconnects to the internet (switch must be ON).
+  useEffect(() => {
+    const onOnline = () => {
+      if (!settingsRef.current.autoReverify) return;
+      const list = tracksRef.current.filter((tr) => tr.confidence !== 'manual');
+      if (list.length === 0 || busyRef.current) return;
+      void runOnlineLookupRef.current(list, true, true);
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
+
+  const currentDriveFolder = driveBreadcrumb[driveBreadcrumb.length - 1];
+
+  const counts = useMemo(() => countByCategory(tracks), [tracks]);
+  const selectedTracks = useMemo(() => tracks.filter((tr) => tr.selected), [tracks]);
+
+  const visibleTracks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tracks.filter((tr) => {
+      if (filterCat !== 'all' && tr.assignedCategory !== filterCat) return false;
+      if (!q) return true;
+      return (
+        tr.fileName.toLowerCase().includes(q) ||
+        (tr.metadata.title || '').toLowerCase().includes(q) ||
+        (tr.metadata.artist || '').toLowerCase().includes(q) ||
+        (tr.metadata.publisher || '').toLowerCase().includes(q) ||
+        tr.matchedBy.toLowerCase().includes(q)
+      );
+    });
+  }, [tracks, filterCat, search]);
+
+  const resetMessages = () => {
+    setErrorMsg('');
+    setInfoMsg('');
+  };
+
+  // ========== DEMO SCAN ==========
+  const runDemoScan = () => {
+    resetMessages();
+    setResults([]);
+    const demo: ScannedTrack[] = DEMO_TRACKS_RAW.map((raw, idx) => {
+      const match = classifyTrack(raw.fileName, raw.relativePath, raw.metadata, allLabels);
+      return {
+        id: `demo-${idx}`,
+        fileName: raw.fileName,
+        relativePath: raw.relativePath,
+        size: raw.size,
+        mimeType: 'audio/mpeg',
+        source: 'demo',
+        metadata: raw.metadata,
+        detectedCategory: match.category,
+        assignedCategory: match.category,
+        confidence: match.confidence,
+        matchedBy: match.matchedBy,
+        matchedTerm: match.matchedTerm,
+        selected: true,
+      };
+    });
+    setTracks(demo);
+    setSourceName('Wedding_DJ_2026 (Demo Playlist)');
+    setLocalDirHandle(null);
+    onRecordScan({
+      id: `scan-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      source: 'demo',
+      sourceName: 'Wedding_DJ_2026 (Demo)',
+      totalFiles: demo.length,
+      counts: countByCategory(demo),
+    });
+    setInfoMsg(
+      t(
+        lang,
+        'Loaded 16 realistic Indian DJ tracks! Try filtering, changing categories, or running a preview sort.',
+        '16 sample Indian DJ tracks load ho gaye! Filter, manual override aur CSV/preview sort try karein.'
+      )
+    );
+  };
+
