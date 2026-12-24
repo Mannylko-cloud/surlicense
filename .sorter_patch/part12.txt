@@ -1,0 +1,86 @@
+          {/* Preview Track Table / Responsive Cards */}
+          <div className="glass-card overflow-hidden rounded-2xl">
+            <div className="divide-y divide-slate-800/80">
+              {visibleTracks.map((tr) => (
+                <div
+                  key={tr.id}
+                  className="flex flex-col gap-3 p-3.5 transition hover:bg-[#6B1F2A]/30 md:flex-row md:items-center md:justify-between md:px-4"
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={tr.selected}
+                      onChange={(e) =>
+                        setTracks((prev) =>
+                          prev.map((x) =>
+                            x.id === tr.id ? { ...x, selected: e.target.checked } : x
+                          )
+                        )
+                      }
+                      className="mt-1 rounded border-[#9B4A5A] bg-[#5C1A2E] accent-indigo-500"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">
+                        {tr.fileName}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#D4A5B0]">
+                        <span>{formatSize(tr.size)}</span>
+                        {tr.metadata.artist && <span>• {tr.metadata.artist}</span>}
+                        {tr.metadata.publisher && (
+                          <span className="text-amber-300/90">• Tag: {tr.metadata.publisher}</span>
+                        )}
+                        {!tr.metadata.publisher && tr.metadata.copyright && (
+                          <span className="text-amber-300/90">• {tr.metadata.copyright}</span>
+                        )}
+                        {tr.onlineLookup?.copyright && (
+                          <span className="text-emerald-300 font-medium">
+                            • Online: {tr.onlineLookup.copyright}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-semibold uppercase ${
+                            tr.confidence === 'high'
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : tr.confidence === 'manual'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : tr.confidence === 'medium'
+                                  ? 'bg-amber-500/15 text-amber-300'
+                                  : 'bg-[#7B2D3B]/60 text-[#E8C9D2]'
+                          }`}
+                        >
+                          {tr.confidence}
+                        </span>
+                        <span className="truncate text-[#D4A5B0]">{tr.matchedBy}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 pl-7 md:pl-0">
+                    <CategoryBadge category={tr.assignedCategory} lang={lang} />
+                    <select
+                      value={tr.assignedCategory}
+                      onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
+                      aria-label="Override license folder"
+                      className="rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2 py-1 text-xs text-[#F5E6EA] focus:border-amber-500 focus:outline-none"
+                    >
+                      <option value="novex">→ {settings.folderNames.novex}</option>
+                      <option value="ppl">→ {settings.folderNames.ppl}</option>
+                      <option value="verify">→ {settings.folderNames.verify}</option>
+                      <option value="royalty_free">→ {settings.folderNames.royalty_free}</option>
+                      <option value="unknown">→ {settings.folderNames.unknown}</option>
+                    </select>
+                  </div>
+                </div>
+              ))}
+              {visibleTracks.length === 0 && (
+                <div className="p-8 text-center text-xs text-[#D4A5B0]">
+                  {t(lang, 'No tracks match your filter.', 'Is filter me koi gaana nahi hai.')}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
