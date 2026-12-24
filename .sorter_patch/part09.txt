@@ -1,0 +1,169 @@
+        {mode === 'gdrive' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-white">
+                  {t(lang, 'Connect Google Drive (OAuth 2.0)', 'Google Drive Connect Karein')}
+                </h2>
+                <p className="mt-1 text-xs text-[#D4A5B0]">
+                  {t(
+                    lang,
+                    '100% client-side Drive API v3. Browse Drive folders, scan audio files, create Novex/PPL folders & move/copy with Undo!',
+                    'Direct aapke browser se Google Drive connect hota hai. Folder choose karein, gaane scan karein aur alag folders me Move/Copy karein!'
+                  )}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowGoogleGuide(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                {t(lang, 'Setup Guide (Free)', 'Setup Guide (Free)')}
+              </button>
+            </div>
+
+            {!googleToken ? (
+              <div className="flex flex-col gap-3 md:flex-row">
+                <input
+                  value={settings.googleClientId}
+                  onChange={(e) => onUpdateSettings({ googleClientId: e.target.value })}
+                  placeholder="xxxxxxxxxxxx.apps.googleusercontent.com"
+                  className="flex-1 rounded-xl border border-[#8B3A4A] bg-[#3D1020]/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-rose-500 focus:outline-none md:text-sm"
+                />
+                <button
+                  disabled={busy}
+                  onClick={handleGoogleConnect}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 hover:brightness-110 disabled:opacity-50"
+                >
+                  <Cloud className="h-4 w-4" />
+                  {t(lang, 'Sign in with Google', 'Google Login Karein')}
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+                  <div className="flex flex-wrap items-center gap-1 font-medium">
+                    <CheckCircle2 className="mr-1 h-4 w-4 text-emerald-400" />
+                    {driveBreadcrumb.map((bc, idx) => (
+                      <span key={bc.id} className="inline-flex items-center gap-1">
+                        {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#D4A5B0]" />}
+                        <button
+                          onClick={() => handleBreadcrumbClick(idx)}
+                          className="hover:underline font-semibold"
+                        >
+                          {bc.name}
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => loadFoldersFor(googleToken, currentDriveFolder.id)}
+                      className="rounded-lg bg-[#5C1A2E]/60 p-1.5 text-[#F5E6EA] hover:bg-[#6B1F2A]"
+                      title="Refresh folders"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${loadingFolders ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setGoogleToken('');
+                        setDriveFolders([]);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#5C1A2E]/60 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      {t(lang, 'Disconnect', 'Logout')}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Folder Browser Grid */}
+                <div className="max-h-48 overflow-y-auto rounded-xl border border-[#7B2D3B] bg-[#3D1020]/60 p-2 scrollbar-thin">
+                  {loadingFolders ? (
+                    <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#D4A5B0]">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {t(lang, 'Loading Drive folders...', 'Drive folders load ho rahe hain...')}
+                    </div>
+                  ) : driveFolders.length === 0 ? (
+                    <div className="py-5 text-center text-xs text-[#D4A5B0]">
+                      {t(
+                        lang,
+                        'No subfolders inside here. Tap "Scan This Folder" below to scan songs directly!',
+                        'Is folder ke andar aur folders nahi hain. Neeche "Scan This Folder" dabayein!'
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid gap-1.5 sm:grid-cols-2 md:grid-cols-3">
+                      {driveFolders.map((f) => (
+                        <button
+                          key={f.id}
+                          onClick={() => handleEnterDriveFolder(f)}
+                          className="flex items-center gap-2 rounded-lg border border-[#7B2D3B]/80 bg-[#5C1A2E]/80 px-3 py-2 text-left text-xs font-medium text-[#F5E6EA] transition hover:border-rose-500/40 hover:bg-[#6B1F2A]"
+                        >
+                          <Folder className="h-4 w-4 shrink-0 text-amber-300" />
+                          <span className="truncate">{f.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    disabled={busy}
+                    onClick={handleScanGoogleDrive}
+                    className="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 hover:bg-sky-400 disabled:opacity-50"
+                  >
+                    <Search className="h-4 w-4" />
+                    {t(
+                      lang,
+                      `Scan "${currentDriveFolder.name}"`,
+                      `"${currentDriveFolder.name}" Scan Karein`
+                    )}
+                  </button>
+
+                  {undoRecords.length > 0 && (
+                    <button
+                      disabled={busy}
+                      onClick={() => handleUndoGDrive(undoRecords[0])}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+                    >
+                      <Undo2 className="h-4 w-4" />
+                      {t(
+                        lang,
+                        `Undo Last Move (${undoRecords[0].items.length})`,
+                        `Pichhla Move Undo Karein (${undoRecords[0].items.length})`
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {mode === 'demo' && (
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                {t(lang, 'Try Demo DJ Playlist (16 Real Indian Songs)', 'Demo DJ Playlist Try Karein (16 Songs)')}
+              </h2>
+              <p className="mt-1 text-xs text-[#D4A5B0]">
+                {t(
+                  lang,
+                  'Test automatic classification across Saregama, Zee, YRF, Tips, T-Series, Sony, Universal, Warner, Mashups & Royalty-Free without logging in.',
+                  'Bina login ya folder select kiye dekhein ki app gaano ko Novex, PPL, Verify aur Royalty-Free me kaise alag karta hai.'
+                )}
+              </p>
+            </div>
+            <button
+              onClick={runDemoScan}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-400"
+            >
+              <FolderPlus className="h-4 w-4" />
+              {t(lang, 'Load Demo Playlist', 'Demo Playlist Load Karein')}
+            </button>
+          </div>
+        )}
+      </section>
+
