@@ -39,10 +39,11 @@ jobs:
         run: |
           ls -l android/app/build/outputs/apk/debug/
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | head -25
-      - name: Publish demo release
+      - name: Publish Android download release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk SurLicense-demo.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk SurLicense-android.apk
+          gh release delete android-latest --yes --cleanup-tag || true
           gh release delete apk-demo --yes --cleanup-tag || true
-          gh release create apk-demo SurLicense-demo.apk --title "SurLicense Demo APK" --notes "Debug demo APK for testing. Not for Play Store." --latest=false
+          gh release create android-latest SurLicense-android.apk --title "SurLicense for Android" --notes "Direct APK download for testing. Allow install from unknown sources. Not on Play Store yet." --latest=false
