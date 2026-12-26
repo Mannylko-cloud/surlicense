@@ -20,7 +20,6 @@
     p, li { font-size: 0.98rem; color: #FDF2F8; }
     .meta { color: #E8C9D2; font-size: 0.9rem; }
     a { color: #FBBF24; }
-    .note { background: rgba(139, 58, 74, 0.35); border-left: 3px solid #F59E0B; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9rem; color: #FDF2F8; }
     footer { margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color: #D4A5B0; }
   </style>
 </head>
@@ -32,24 +31,28 @@
     </header>
     <main class="card">
       <h1>Privacy Policy — SurLicense</h1>
-      <p class="meta"><strong>Last updated:</strong> December 23, 2026</p>
-      <p>SurLicense is an offline-first web app and tool. It does not have its own server. All data stays on your device or in your own Google account.</p>
+      <p class="meta"><strong>Last updated:</strong> December 26, 2026</p>
+      <p>SurLicense is an offline-first, English-language web app and tool. It does not have its own server. All data stays on your device or in your own Google account.</p>
 
       <h2>1. What we collect</h2>
       <p>SurLicense does not collect, store, or send personal data to the developer.</p>
       <ul>
-        <li><strong>Local files:</strong> When you sort a local folder, the app reads audio file names and tags (title, artist, album, year, label) on your device. Files are not uploaded anywhere.</li>
+        <li><strong>Local files:</strong> When you sort a local folder or analyse songs for BPM and key, the app reads audio file names and tags (title, artist, album, year, label) on your device. Files are not uploaded anywhere.</li>
+        <li><strong>Microphone (Live BPM):</strong> The Live BPM tool uses your device microphone only after you tap "Start Listening". The audio is processed in real time on your device to measure tempo. It is not recorded, stored, or uploaded. You can stop it at any time.</li>
+        <li><strong>Photos and track lists:</strong> When you upload a photo of a track list, the text is read by OCR in your browser. The image is processed on your device and is not uploaded to the developer.</li>
         <li><strong>Google Drive (optional):</strong> If you connect Google Drive, the app uses Google OAuth to read and move files inside your own Drive folders that you choose. Access tokens are stored only in your browser. The developer never sees them.</li>
-        <li><strong>Settings and rules:</strong> Your custom rules, imported CSV/JSON data, and app settings are stored in your browser's local storage.</li>
-        <li><strong>Song library:</strong> The app ships with an offline list of song titles, artists, albums, years, labels and license categories. This list is read-only data bundled with the app. It is not personal data.</li>
+        <li><strong>Settings and rules:</strong> Your custom rules, imported CSV/JSON data, lookup cache, and app settings are stored in your browser's local storage.</li>
+        <li><strong>Song library:</strong> The app ships with an offline list of song titles, artists, albums, years, labels and licence categories. This list is read-only data bundled with the app. It is not personal data.</li>
       </ul>
 
       <h2>2. How we use data</h2>
-      <p>Data is used only to run the app on your device: to show license info, to sort your files, and to display the offline song library. No data is sold, shared, or used for advertising.</p>
+      <p>Data is used only to run the app on your device: to show licence info, to sort your files, to analyse BPM and key, and to display the offline song library. No data is sold, shared, or used for advertising.</p>
 
       <h2>3. Third-party services</h2>
       <ul>
         <li><strong>Google Drive API:</strong> Used only if you choose to connect your Drive. Google's own privacy policy applies to that service.</li>
+        <li><strong>Apple iTunes Search API:</strong> When you check a song online, the app sends the song title or artist as a search query to Apple's public iTunes Search API to get label and album details. No account or personal data is sent.</li>
+        <li><strong>jsDelivr CDN:</strong> The photo track list feature loads the Tesseract.js OCR library and its language data from the jsDelivr CDN. Your photo stays on your device; only the library files are downloaded.</li>
         <li><strong>Gaana public pages:</strong> Song titles, artists, albums, years and labels in the offline library were taken from public pages of Gaana, a licensed music streaming service. Only factual metadata is used. No audio is stored or played by SurLicense.</li>
       </ul>
 
