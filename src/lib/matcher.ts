@@ -200,7 +200,7 @@ export function classifyTrack(
     }
   }
 
-  // Layer 6: Remix / Mashup / Nonstop / Bootleg safety flag (needs dual-license review!)
+  // Layer 6: Remix / Mashup / Nonstop / Bootleg safety flag (needs dual-licence review!)
   for (const entry of builtinKeywords) {
     if (entry.category === 'verify') {
       for (const term of buildSearchTerms(entry)) {

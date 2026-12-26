@@ -48,7 +48,7 @@ export async function scanLocalDirectoryHandle(
     for await (const handle of iter) {
       if (handle.kind === 'directory') {
         if (!includeSubfolders) continue;
-        // Skip previously created license output folders to avoid re-sorting already sorted tracks
+        // Skip previously created licence output folders to avoid re-sorting already sorted tracks
         if (prefix === '' && skipFolders.has(handle.name.toLowerCase())) continue;
         await walk(handle as FileSystemDirectoryHandle, prefix ? `${prefix}/${handle.name}` : handle.name);
       } else {
@@ -206,7 +206,7 @@ export async function executeLocalSort(
 
 export function buildLicenseReportCsv(tracks: ScannedTrack[], folderNames: FolderNames): string {
   const esc = (s: string) => `"${(s || '').replace(/"/g, '""')}"`;
-  const rows = ['File Name,Target Folder,License Category,Confidence,Title,Artist,Album,Publisher/Copyright,Online Official Label,Matched Reason,Original Path'];
+  const rows = ['File Name,Target Folder,Licence Category,Confidence,Title,Artist,Album,Publisher/Copyright,Online Official Label,Matched Reason,Original Path'];
   for (const t of tracks) {
     rows.push(
       [
@@ -275,7 +275,7 @@ export async function downloadOrganizedZip(
       `- ${folderNames.novex}: Novex Communications labels (Saregama, Zee Music, YRF, Tips, Shemaroo, etc.)`,
       `- ${folderNames.ppl}: PPL India labels (T-Series, Sony, Universal, Warner, Times Music, etc.)`,
       `- ${folderNames.verify}: Mixed/Mashup/Shifting catalogs — verify on official portals before commercial use`,
-      `- ${folderNames.royalty_free}: Tagged as Royalty-Free / NCS — keep your receipt/license proof`,
+      `- ${folderNames.royalty_free}: Tagged as Royalty-Free / NCS — keep your receipt/licence proof`,
       `- ${folderNames.unknown}: No match found — check manually on novex.in & pplindia.org/songs`,
       '',
       'Disclaimer: Always verify final track rights on official Novex & PPL portals prior to commercial events.',

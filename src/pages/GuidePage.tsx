@@ -202,7 +202,7 @@ export function GuidePage({ lang }: Props) {
         </div>
       </section>
 
-      {/* Interactive Event License Checker */}
+      {/* Interactive Event Licence Checker */}
       <section className="glass-card rounded-2xl p-5">
         <h2 className="text-base font-bold text-white">
           {t(lang, 'Interactive Event Checker', 'Apne Event ke Hisaab se Check Karein')}
@@ -210,7 +210,7 @@ export function GuidePage({ lang }: Props) {
         <p className="mt-1 text-xs text-[#D4A5B0]">
           {t(
             lang,
-            'Select your event or venue type to see which licenses typically apply.',
+            'Select your event or venue type to see which licences typically apply.',
             'Apna event ya venue chunein aur dekhein kaunse licences lag sakte hain.'
           )}
         </p>

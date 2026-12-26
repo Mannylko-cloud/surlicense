@@ -170,7 +170,7 @@ export function importLabelsFromText(content: string, fileName: string): { entri
     if (lines.length === 0) return { entries: [], error: 'CSV file is empty.' };
 
     const first = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-    const hasHeader = first.some((h) => h.includes('name') || h.includes('label') || h.includes('category') || h.includes('license'));
+    const hasHeader = first.some((h) => h.includes('name') || h.includes('label') || h.includes('category') || h.includes('license') || h.includes('licence'));
     const startIdx = hasHeader ? 1 : 0;
 
     const entries: LabelEntry[] = [];

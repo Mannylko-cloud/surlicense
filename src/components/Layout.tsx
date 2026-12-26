@@ -34,7 +34,7 @@ const NAV_ITEMS: Array<{
   { id: 'dashboard', icon: Home, labelEn: 'Home', labelHi: 'Home' },
   { id: 'categories', icon: ListMusic, labelEn: 'Song Categories', labelHi: 'Song Categories' },
   { id: 'sorter', icon: FolderSync, labelEn: 'Drive Sorter', labelHi: 'Sorter' },
-  { id: 'guide', icon: BookOpen, labelEn: 'License Guide', labelHi: 'Guide' },
+  { id: 'guide', icon: BookOpen, labelEn: 'Licence Guide', labelHi: 'Guide' },
   { id: 'database', icon: Database, labelEn: 'Label DB', labelHi: 'Labels' },
   { id: 'analyse', icon: ScanLine, labelEn: 'Analyse', labelHi: 'Analyse' },
   { id: 'bpm', icon: Music, labelEn: 'BPM & Key', labelHi: 'BPM & Key' },

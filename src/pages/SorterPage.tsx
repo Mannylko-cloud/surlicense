@@ -680,7 +680,7 @@ export function SorterPage({
         setInfoMsg(
           t(
             lang,
-            `Demo simulation complete! ${simResults.length} tracks mapped to separate license folders.`,
+            `Demo simulation complete! ${simResults.length} tracks mapped to separate licence folders.`,
             `Demo simulation complete! ${simResults.length} gaane alag licence folders me sort hone ke liye ready dikhaye gaye.`
           )
         );
@@ -780,7 +780,7 @@ export function SorterPage({
       setInfoMsg(
         t(
           lang,
-          `Downloaded ZIP with ${included} sorted songs & license report!`,
+          `Downloaded ZIP with ${included} sorted songs & licence report!`,
           `${included} gaano aur CSV report ka ZIP download ho gaya!`
         )
       );
@@ -838,7 +838,7 @@ export function SorterPage({
           <p className="mt-1 text-sm text-[#D4A5B0]">
             {t(
               lang,
-              'Step 1: Scan Drive/Folder → Step 2: Review Preview → Step 3: Copy or Move into separate license folders.',
+              'Step 1: Scan Drive/Folder → Step 2: Review Preview → Step 3: Copy or Move into separate licence folders.',
               'Step 1: Folder scan karein → Step 2: Preview check karein → Step 3: Alag licence folders me Copy ya Move karein.'
             )}
           </p>
@@ -958,7 +958,7 @@ export function SorterPage({
                       )
                     : t(
                         lang,
-                        'Mobile browser fallback active: pick your songs or folder, preview license matches, then download an organized ZIP with separate folders!',
+                        'Mobile browser fallback active: pick your songs or folder, preview licence matches, then download an organized ZIP with separate folders!',
                         'Mobile browser mode: apne gaane ya folder chunein, preview dekhein, aur organized ZIP (alag folders ke saath) download karein!'
                       )}
                 </p>
@@ -1493,7 +1493,7 @@ export function SorterPage({
                     <select
                       value={tr.assignedCategory}
                       onChange={(e) => handleOverride(tr.id, e.target.value as LicenseCategory)}
-                      aria-label="Override license folder"
+                      aria-label="Override licence folder"
                       className="rounded-lg border border-[#8B3A4A] bg-[#3D1020] px-2 py-1 text-xs text-[#F5E6EA] focus:border-amber-500 focus:outline-none"
                     >
                       <option value="novex">→ {settings.folderNames.novex}</option>

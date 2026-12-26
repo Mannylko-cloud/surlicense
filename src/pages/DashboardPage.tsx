@@ -52,7 +52,7 @@ export function DashboardPage({
               <Music2 className="h-3.5 w-3.5" />
               {t(
                 lang,
-                'India Music License Guide & Drive Auto-Sorter',
+                'India Music Licence Guide & Drive Auto-Sorter',
                 'India Music Licence Guide + Auto Drive Sorter'
               )}
             </div>
@@ -66,7 +66,7 @@ export function DashboardPage({
             <p className="text-sm leading-relaxed text-[#E8C9D2] md:text-base">
               {t(
                 lang,
-                'Learn every rule about Novex, PPL, IPRS & Section 52(1)(za) — then scan your Google Drive or device folder and neatly organize tracks into separate license folders with safe preview first.',
+                'Learn every rule about Novex, PPL, IPRS & Section 52(1)(za) — then scan your Google Drive or device folder and neatly organize tracks into separate licence folders with safe preview first.',
                 'Novex, PPL, IPRS aur Shaadi/DJ rules (Section 52(1)(za)) ki poori jaankari paayein — aur apne Google Drive ya mobile/laptop folder ke gaano ko unke licence ke hisaab se alag folders me safe tareeke se separate karein.'
               )}
             </p>
@@ -235,7 +235,7 @@ export function DashboardPage({
           <p className="text-[#E8C9D2]">
             {t(
               lang,
-              'Holding a PPL license does NOT allow playing Novex labels (and vice versa). Additionally, neither covers underlying lyrics/compositions, which fall under IPRS. Always verify final tracks on official portals before commercial events.',
+              'Holding a PPL licence does NOT allow playing Novex labels (and vice versa). Additionally, neither covers underlying lyrics/compositions, which fall under IPRS. Always verify final tracks on official portals before commercial events.',
               'Sirf PPL licence lene se aap Novex ke gaane nahi baja sakte (aur na ulta). Saath hi lyrics/composition ke liye IPRS alag hota hai. Commercial event se pehle official portals par verify zaroor karein.'
             )}
           </p>
@@ -253,7 +253,7 @@ export function DashboardPage({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-bold text-white">
-              {t(lang, 'Complete License Guide', 'Poori Licence Guide')}
+              {t(lang, 'Complete Licence Guide', 'Poori Licence Guide')}
             </div>
             <div className="truncate text-xs text-[#D4A5B0]">
               {t(lang, 'Novex vs PPL, Sec 52(1)(za), FAQs', 'Comparison, Shaadi Rule & FAQs')}
