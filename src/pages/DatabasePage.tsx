@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   Globe,
   Loader2,
+  Music2,
   Plus,
   Search,
   Sparkles,
@@ -15,6 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { t } from '../i18n';
 import { classifyOnlineResult, cleanCopyrightText, lookupTrackOnline } from '../lib/labelLookup';
+import { SOUNDCLOUD_PROXY_URL, searchSoundCloudTracks, type SoundCloudTrack } from '../lib/soundcloud';
 import { OFFLINE_LIBRARY_COUNT, OFFLINE_LIBRARY_YEAR_RANGE } from '../data/offlineLibrary';
 import {
   downloadTextFile,
@@ -63,6 +65,8 @@ export function DatabasePage({
     confidence: string;
     matchedBy: string;
   } | null>(null);
+  const [scTracks, setScTracks] = useState<SoundCloudTrack[]>([]);
+  const [scBusy, setScBusy] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -82,6 +86,16 @@ export function DatabasePage({
         confidence: match.confidence,
         matchedBy: match.matchedBy,
       });
+      setScTracks([]);
+      if (SOUNDCLOUD_PROXY_URL && lookup.found) {
+        setScBusy(true);
+        void searchSoundCloudTracks(`${lookup.trackName || ''} ${lookup.artistName || ''}`.trim() || q).then(
+          (tracks) => {
+            setScTracks(tracks);
+            setScBusy(false);
+          }
+        );
+      }
     } catch (err) {
       setLiveError(
         err instanceof Error
@@ -315,6 +329,7 @@ export function DatabasePage({
         )}
 
         {liveResult && (
+          <>
           <div className="mt-3 flex flex-col gap-3 rounded-xl border border-[#8B3A4A]/70 bg-[#3D1020]/75 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               {liveResult.lookup.artworkUrl && (
@@ -409,6 +424,53 @@ export function DatabasePage({
               </div>
             )}
           </div>
+          {SOUNDCLOUD_PROXY_URL && liveResult.lookup.found && (
+            <div className="mt-3 rounded-xl border border-orange-500/30 bg-[#3D1020]/60 p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-orange-200">
+                  <Music2 className="h-4 w-4" /> {t(lang, 'SoundCloud remixes & versions', 'SoundCloud remix aur versions')}
+                </div>
+                {scBusy && <Loader2 className="h-4 w-4 animate-spin text-orange-300" />}
+              </div>
+              {!scBusy && scTracks.length === 0 && (
+                <p className="text-[11px] text-[#D4A5B0]">
+                  {t(lang, 'No SoundCloud tracks found for this song.', 'Is gaane ke liye SoundCloud par kuch nahi mila.')}
+                </p>
+              )}
+              <div className="flex flex-col gap-1.5">
+                {scTracks.map((track) => (
+                  <a
+                    key={track.url}
+                    href={track.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2.5 rounded-lg border border-[#8B3A4A]/50 bg-[#2A0B16]/60 p-2 hover:bg-[#4A1525]"
+                  >
+                    {track.artwork ? (
+                      <img src={track.artwork} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-orange-500/15 text-orange-300">
+                        <Music2 className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-xs font-semibold text-white">{track.title}</div>
+                      <div className="truncate text-[11px] text-[#D4A5B0]">
+                        {track.artist}
+                        {track.genre ? ` • ${track.genre}` : ''}
+                        {track.playbackCount ? ` • ${track.playbackCount.toLocaleString()} plays` : ''}
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[10px] font-semibold text-orange-200">
+                      {Math.floor(track.duration / 60)}:{String(track.duration % 60).padStart(2, '0')}
+                    </span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-orange-300" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          </>
         )}
       </section>
 
