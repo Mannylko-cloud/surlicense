@@ -266,7 +266,7 @@ export async function lookupTrackOnline(
   if (isOffline) {
     if (offlineResult) return offlineResult;
     if (cachedResult) return { ...cachedResult, source: 'cache' };
-    throw new Error('Internet nahi hai aur ye gaana offline library me nahi mila. Online verify karein.');
+    throw new Error('No internet connection and this song was not found in the offline library. Verify it online.');
   }
 
   const searchUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(
