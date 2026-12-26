@@ -1,0 +1,41 @@
+name: Fix licence spelling in app text
+on:
+  push:
+    paths:
+      - '.github/workflows/final-text-fix.yml'
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply text fixes
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          files = list(pathlib.Path('src').rglob('*.ts')) + list(pathlib.Path('src').rglob('*.tsx'))
+          files += [pathlib.Path('index.html'), pathlib.Path('public/manifest.webmanifest')]
+          changed = []
+          for p in files:
+              s = p.read_text(encoding='utf-8')
+              o = s
+              s = re.sub(r'\bLicense\b', 'Licence', s)
+              s = re.sub(r'\blicense\b', 'licence', s)
+              s = re.sub(r'\bLicenses\b', 'Licences', s)
+              s = re.sub(r'\blicenses\b', 'licences', s)
+              if p.name == 'storage.ts':
+                  s = s.replace("h.includes('licence')", "h.includes('license') || h.includes('licence')")
+              if p.name == 'labels.ts':
+                  s = s.replace("'shemaroo filmi gaane'", "'shemaroo film songs'")
+              if s != o:
+                  p.write_text(s, encoding='utf-8')
+                  changed.append(str(p))
+          print('\n'.join(changed))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src index.html public/manifest.webmanifest
+          git diff --cached --quiet || (git commit -m "Use licence spelling in app text and translate label alias" && git push)
