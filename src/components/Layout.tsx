@@ -6,10 +6,12 @@ import {
   Home,
   ListMusic,
   Mic,
+  MoreHorizontal,
   Music,
   ScanLine,
   ShieldCheck,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Language, NavTab } from '../types';
@@ -41,6 +43,15 @@ const NAV_ITEMS: Array<{
   { id: 'livebpm', icon: Mic, labelEn: 'Live BPM', labelHi: 'Live BPM' },
 ];
 
+const MOBILE_TABS: Array<{ id: NavTab; label: string }> = [
+  { id: 'dashboard', label: 'Home' },
+  { id: 'categories', label: 'Categories' },
+  { id: 'sorter', label: 'Sorter' },
+  { id: 'guide', label: 'Guide' },
+];
+
+const MORE_TABS: NavTab[] = ['database', 'analyse', 'bpm', 'livebpm'];
+
 export function Layout({
   activeTab,
   onChangeTab,
@@ -51,6 +62,7 @@ export function Layout({
   children,
 }: Props) {
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     const on = () => setOffline(false);
@@ -62,6 +74,8 @@ export function Layout({
       window.removeEventListener('offline', off);
     };
   }, []);
+
+  const moreActive = MORE_TABS.includes(activeTab);
 
   return (
     <div className="min-h-screen bg-[#4A1525] text-[#FDF2F8] md:flex">
@@ -109,15 +123,13 @@ export function Layout({
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 px-3 py-2.5 text-xs font-semibold text-white shadow-lg shadow-amber-500/20 transition hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" />
-              {canPromptInstall
-                ? t(lang, 'Install App', 'Install App')
-                : t(lang, 'Install Guide', 'App Install')}
+              {canPromptInstall ? 'Install App' : 'Install Guide'}
             </button>
           )}
 
           <div className="flex items-center gap-2 px-1 text-[11px] text-[#B88A96]">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500/80" />
-            <span>{t(lang, 'Offline PWA Ready', 'Offline PWA Ready')}</span>
+            <span>Offline PWA Ready</span>
           </div>
         </div>
       </aside>
@@ -127,9 +139,9 @@ export function Layout({
         {/* Mobile Top Bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#7B2D3B]/80 bg-[#4A1525]/90 px-4 py-3 backdrop-blur-md md:hidden">
           <div className="flex items-center gap-2.5">
-            <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
+            <img src="./icon.svg" alt="SurLicense" className="h-9 w-9 rounded-full shadow-lg shadow-amber-500/20" />
             <div>
-              <div className="text-sm font-extrabold leading-tight text-white">SurLicense</div>
+              <div className="text-base font-extrabold leading-tight text-white">SurLicense</div>
               <div className="text-[10px] text-[#D4A5B0]">Novex &amp; PPL Sorter</div>
             </div>
           </div>
@@ -141,7 +153,7 @@ export function Layout({
                 className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-[11px] font-semibold text-white"
               >
                 <Download className="h-3 w-3" />
-                {t(lang, 'Install', 'Install')}
+                Install
               </button>
             )}
           </div>
@@ -150,40 +162,107 @@ export function Layout({
         {offline && (
           <div className="flex items-center justify-center gap-2 bg-amber-500/15 px-4 py-2 text-xs font-medium text-amber-300 border-b border-amber-500/30">
             <WifiOff className="h-3.5 w-3.5" />
-            {t(
-              lang,
-              'Offline mode — Guide, Label DB & Local Folder sorting still work!',
-              'Offline mode — Guide, Label DB aur Local Folder sorting bina net ke kaam karega!'
-            )}
+            Offline mode — Guide, Label DB &amp; Local Folder sorting still work!
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-24 md:px-8 md:py-8 md:pb-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 md:px-8 md:py-8 md:pb-10">
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#7B2D3B]/90 bg-[#5C1A2E]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
-        <div className="grid grid-cols-8 gap-0.5">
-          {NAV_ITEMS.map((item) => {
+        <div className="grid grid-cols-5 gap-1">
+          {MOBILE_TABS.map((tab) => {
+            const item = NAV_ITEMS.find((n) => n.id === tab.id)!;
             const Icon = item.icon;
-            const active = activeTab === item.id;
+            const active = activeTab === tab.id;
             return (
               <button
-                key={item.id}
-                onClick={() => onChangeTab(item.id)}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[9px] font-semibold leading-tight transition ${
+                key={tab.id}
+                onClick={() => onChangeTab(tab.id)}
+                className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold leading-tight transition ${
                   active ? 'bg-amber-500/15 text-amber-300' : 'text-[#D4A5B0]'
                 }`}
               >
                 <Icon className={`h-5 w-5 ${active ? 'text-amber-300' : 'text-[#D4A5B0]'}`} />
-                <span>{t(lang, item.labelEn, item.labelHi)}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
+          <button
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold leading-tight transition ${
+              moreActive ? 'bg-amber-500/15 text-amber-300' : 'text-[#D4A5B0]'
+            }`}
+          >
+            <MoreHorizontal className={`h-5 w-5 ${moreActive ? 'text-amber-300' : 'text-[#D4A5B0]'}`} />
+            <span>More</span>
+          </button>
         </div>
       </nav>
+
+      {/* Mobile More Sheet */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm md:hidden"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl border-t border-[#8B3A4A] bg-[#5C1A2E] p-5 pb-safe"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="text-lg font-extrabold text-white">More tools</div>
+              <button
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close"
+                className="rounded-lg p-1.5 text-[#D4A5B0] transition hover:bg-[#6B1F2A] hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {NAV_ITEMS.filter((item) => MORE_TABS.includes(item.id)).map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      onChangeTab(item.id);
+                      setMoreOpen(false);
+                    }}
+                    className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left text-sm font-semibold transition ${
+                      active
+                        ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+                        : 'border-[#8B3A4A]/60 bg-[#6B1F2A]/60 text-[#FDF2F8] hover:bg-[#7B2D3B]'
+                    }`}
+                  >
+                    <Icon className={`h-5 w-5 shrink-0 ${active ? 'text-amber-300' : 'text-[#D4A5B0]'}`} />
+                    {item.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            {!isStandalone && (
+              <button
+                onClick={() => {
+                  setMoreOpen(false);
+                  onOpenInstall();
+                }}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Download className="h-4 w-4" />
+                Install app
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
