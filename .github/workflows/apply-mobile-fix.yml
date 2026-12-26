@@ -12,31 +12,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Apply fix
+      - name: Fix hero gradient
         run: |
-          cat > /tmp/pp.b64 <<'EOF'
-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
-EOF
-          tr -d '\n' < /tmp/pp.b64 | base64 -d | gzip -d > public/privacy-policy.html
-          sed -i 's/from-\[{#1:1}161E36\] via-\[{#1:1}11172A\] to-\[{#1:1}0DT322\]/from-[#6B1F2A] via-[#5C1A2E] to-[#3D1020]/' src/pages/DashboardPage.tsx
+          sed -i 's/from-\[#161E36\] via-\[#11172A\] to-\[#0D1322\]/from-[#6B1F2A] via-[#5C1A2E] to-[#3D1020]/' src/pages/DashboardPage.tsx
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.norehly.com"
-          git add public/privacy-policy.html src/pages/DashboardPage.tsx
-          git diff --cached --quiet || git commit -m "Burgundy hero card and themed privacy policy page"
-          git push
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- src/pages/DashboardPage.tsx; then git add src/pages/DashboardPage.tsx && git commit -m "Burgundy hero card" && git push; fi
