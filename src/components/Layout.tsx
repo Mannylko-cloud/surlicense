@@ -3,7 +3,6 @@ import {
   Database,
   Download,
   FolderSync,
-  Globe,
   Home,
   ListMusic,
   Mic,
@@ -20,7 +19,6 @@ interface Props {
   activeTab: NavTab;
   onChangeTab: (tab: NavTab) => void;
   lang: Language;
-  onToggleLang: () => void;
   onOpenInstall: () => void;
   canPromptInstall: boolean;
   isStandalone: boolean;
@@ -47,7 +45,6 @@ export function Layout({
   activeTab,
   onChangeTab,
   lang,
-  onToggleLang,
   onOpenInstall,
   canPromptInstall,
   isStandalone,
@@ -68,6 +65,7 @@ export function Layout({
 
   return (
     <div className="min-h-screen bg-[#4A1525] text-[#FDF2F8] md:flex">
+      {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-[#7B2D3B]/80 md:bg-[#5C1A2E]/95">
         <div className="flex items-center gap-3 px-5 py-6">
           <img
@@ -105,19 +103,6 @@ export function Layout({
         </nav>
 
         <div className="space-y-2.5 border-t border-[#7B2D3B]/80 p-4">
-          <button
-            onClick={onToggleLang}
-            className="flex w-full items-center justify-between rounded-xl border border-[#8B3A4A]/70 bg-[#5C1A2E]/70 px-3 py-2 text-xs font-medium text-[#F5E6EA] transition hover:border-amber-500/40 hover:bg-[#6B1F2A]"
-          >
-            <span className="flex items-center gap-2">
-              <Globe className="h-3.5 w-3.5 text-amber-300" />
-              {t(lang, 'Language', 'Bhasha')}
-            </span>
-            <span className="rounded-md bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-300">
-              {lang === 'hi' ? 'Hinglish' : 'EN'}
-            </span>
-          </button>
-
           {!isStandalone && (
             <button
               onClick={onOpenInstall}
@@ -137,7 +122,9 @@ export function Layout({
         </div>
       </aside>
 
+      {/* Main content area */}
       <div className="flex min-h-screen flex-1 flex-col">
+        {/* Mobile Top Bar */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[#7B2D3B]/80 bg-[#4A1525]/90 px-4 py-3 backdrop-blur-md md:hidden">
           <div className="flex items-center gap-2.5">
             <img src="./icon.svg" alt="SurLicense" className="h-8 w-8 rounded-lg" />
@@ -148,13 +135,6 @@ export function Layout({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={onToggleLang}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#8B3A4A] bg-[#5C1A2E] px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
-            >
-              <Globe className="h-3 w-3" />
-              {lang === 'hi' ? 'Hinglish' : 'EN'}
-            </button>
             {!isStandalone && (
               <button
                 onClick={onOpenInstall}
@@ -183,6 +163,7 @@ export function Layout({
         </main>
       </div>
 
+      {/* Mobile Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#7B2D3B]/90 bg-[#5C1A2E]/95 px-2 pt-2 pb-safe backdrop-blur-md md:hidden">
         <div className="grid grid-cols-8 gap-0.5">
           {NAV_ITEMS.map((item) => {

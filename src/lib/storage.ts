@@ -16,7 +16,7 @@ const KEYS = {
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  language: 'hi',
+  language: 'en',
   googleClientId: '',
   folderNames: {
     novex: CATEGORY_META.novex.defaultFolder,

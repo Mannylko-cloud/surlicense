@@ -80,10 +80,6 @@ export function App() {
     });
   };
 
-  const handleToggleLang = () => {
-    handleUpdateSettings({ language: settings.language === 'hi' ? 'en' : 'hi' });
-  };
-
   const handleStartSorter = (mode: SorterMode) => {
     setSorterInitialMode(mode);
     setActiveTab('sorter');
@@ -154,15 +150,14 @@ export function App() {
     <Layout
       activeTab={activeTab}
       onChangeTab={handleNavigate}
-      lang={settings.language}
-      onToggleLang={handleToggleLang}
+      lang="en"
       onOpenInstall={() => setShowInstallModal(true)}
       canPromptInstall={Boolean(installPrompt)}
       isStandalone={isStandalone}
     >
       {activeTab === 'dashboard' && (
         <DashboardPage
-          lang={settings.language}
+          lang="en"
           labels={allLabels}
           history={history}
           onNavigate={handleNavigate}
@@ -173,14 +168,14 @@ export function App() {
       )}
 
       {activeTab === 'categories' && (
-        <SongCategoriesPage lang={settings.language} folderNames={settings.folderNames} />
+        <SongCategoriesPage lang="en" folderNames={settings.folderNames} />
       )}
 
-      {activeTab === 'guide' && <GuidePage lang={settings.language} />}
+      {activeTab === 'guide' && <GuidePage lang="en" />}
 
       {activeTab === 'database' && (
         <DatabasePage
-          lang={settings.language}
+          lang="en"
           allLabels={allLabels}
           customLabels={customLabels}
           onAddCustomLabel={handleAddCustomLabel}
@@ -190,16 +185,16 @@ export function App() {
       )}
 
       {activeTab === 'analyse' && (
-        <AnalysePage lang={settings.language} allLabels={allLabels} />
+        <AnalysePage lang="en" allLabels={allLabels} />
       )}
 
-      {activeTab === 'bpm' && <BpmKeyPage lang={settings.language} />}
+      {activeTab === 'bpm' && <BpmKeyPage lang="en" />}
 
-      {activeTab === 'livebpm' && <LiveBpmPage lang={settings.language} />}
+      {activeTab === 'livebpm' && <LiveBpmPage lang="en" />}
 
       {activeTab === 'sorter' && (
         <SorterPage
-          lang={settings.language}
+          lang="en"
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
           allLabels={allLabels}
@@ -214,7 +209,7 @@ export function App() {
       <InstallModal
         open={showInstallModal}
         onClose={() => setShowInstallModal(false)}
-        lang={settings.language}
+        lang="en"
         canPromptInstall={Boolean(installPrompt)}
         onPromptInstall={handlePromptInstall}
       />
