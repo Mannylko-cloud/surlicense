@@ -10,7 +10,7 @@ interface Props {
   folderNames: FolderNames;
 }
 
-const CATEGORY_ORDER: LicenseCategory[] = ['novex', 'ppl', 'verify', 'royalty_free', 'unknown'];
+const CATEGORY_ORDER: LicenseCategory[] = ['novex', 'ppl', 'verify', 'royalty_free'];
 
 const SECTION_STYLE: Record<
   LicenseCategory,
@@ -120,8 +120,8 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
         <p className="mt-1 text-sm text-[#D4A5B0]">
           {t(
             lang,
-            'Every licence category has its own section. See at a glance which song belongs to which licence — Novex, PPL, Verify, Royalty-Free and Unknown.',
-            'Har licence category alag section me hai. Ek nazar me dekhein kaunsa gaana kis licence me aata hai — Novex, PPL, Verify, Royalty-Free aur Unknown.'
+            'Every licence category has its own section. See at a glance which song belongs to which licence — Novex, PPL, Verify and Royalty-Free.',
+            'Har licence category alag section me hai. Ek nazar me dekhein kaunsa gaana kis licence me aata hai — Novex, PPL, Verify aur Royalty-Free.'
           )}
         </p>
       </div>
@@ -138,7 +138,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {CATEGORY_ORDER.map((cat) => {
           const meta = CATEGORY_META[cat];
           const count = grouped[cat].length;
