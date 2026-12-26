@@ -1,0 +1,36 @@
+name: Publish to Microsoft Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      releaseTag:
+        description: 'GitHub release tag that has the MSIX package asset'
+        required: true
+      assetName:
+        description: 'Package asset file name (for example SurLicense.msixbundle)'
+        default: 'SurLicense.msixbundle'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download package from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          gh release download "${{ github.event.inputs.releaseTag }}" --pattern "${{ github.event.inputs.assetName }}" --dir release
+          Get-ChildItem release
+      - name: Configure Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Reconfigure store credentials
+        run: |
+          msstore reconfigure --tenantId ${{ secrets.AZURE_AD_TENANT_ID }} --sellerId ${{ secrets.SELLER_ID }} --clientId ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }} --clientSecret ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+      - name: Publish package
+        run: |
+          msstore publish "release/${{ github.event.inputs.assetName }}" -id ${{ secrets.STORE_PRODUCT_ID }}
