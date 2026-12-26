@@ -715,7 +715,7 @@ export function BpmKeyPage({ lang }: Props) {
                 checked={!autoRename}
                 onChange={() => setAutoRename(false)}
                 disabled={analyzing || renaming || organizing}
-                className="accent-indigo-500"
+                className="accent-amber-500"
               />
               {t(lang, 'Do not rename files', 'Files rename mat karo')}
             </label>
@@ -726,7 +726,7 @@ export function BpmKeyPage({ lang }: Props) {
                 checked={autoRename}
                 onChange={() => setAutoRename(true)}
                 disabled={analyzing || renaming || organizing}
-                className="accent-indigo-500"
+                className="accent-amber-500"
               />
               {t(lang, 'Automatically rename files after processing', 'Analysis ke baad files apne aap rename karo')}
             </label>
@@ -743,7 +743,7 @@ export function BpmKeyPage({ lang }: Props) {
                   checked={renamePattern === p.id}
                   onChange={() => setRenamePattern(p.id)}
                   disabled={analyzing || renaming || organizing}
-                  className="accent-indigo-500"
+                  className="accent-amber-500"
                 />
                 <span>
                   {p.label.replace(' (our preferred option)', '')}
@@ -777,7 +777,7 @@ export function BpmKeyPage({ lang }: Props) {
                 checked={!autoStyleFolder}
                 onChange={() => setAutoStyleFolder(false)}
                 disabled={analyzing || renaming || organizing}
-                className="accent-indigo-500"
+                className="accent-amber-500"
               />
               {t(lang, 'No, keep files in the same folder', 'Nahi, files usi folder me rahne do')}
             </label>
@@ -788,7 +788,7 @@ export function BpmKeyPage({ lang }: Props) {
                 checked={autoStyleFolder}
                 onChange={() => setAutoStyleFolder(true)}
                 disabled={analyzing || renaming || organizing}
-                className="accent-indigo-500"
+                className="accent-amber-500"
               />
               {t(
                 lang,
@@ -1002,7 +1002,7 @@ export function BpmKeyPage({ lang }: Props) {
                   step={0.1}
                   value={Math.min(currentTime, duration || 0)}
                   onChange={(e) => seek(Number(e.target.value))}
-                  className="h-1 flex-1 accent-indigo-400"
+                  className="h-1 flex-1 accent-amber-400"
                 />
                 <span className="text-[11px] text-[#D4A5B0]">{formatTime(duration)}</span>
               </div>

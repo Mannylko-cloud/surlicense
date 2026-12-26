@@ -322,12 +322,12 @@ export function LiveBpmPage({ lang }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Mic className="h-6 w-6 text-indigo-300" />
+        <Mic className="h-6 w-6 text-amber-300" />
         <h1 className="text-xl font-extrabold text-white md:text-2xl">
           {t(lang, 'Live BPM (Microphone)', 'Live BPM (Microphone)')}
         </h1>
       </div>
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-[#D4A5B0]">
         {t(
           lang,
           'Play the song near your phone or speaker. The app listens through the microphone and shows the BPM live, like the liveBPM app. No file upload needed.',
@@ -338,16 +338,16 @@ export function LiveBpmPage({ lang }: Props) {
       {/* Live readout */}
       <div
         className={`rounded-2xl border p-5 text-center transition ${
-          listening ? 'border-indigo-500/40 bg-indigo-500/10' : 'border-slate-800 bg-slate-900/50'
+          listening ? 'border-amber-500/40 bg-amber-500/10' : 'border-[#7B2D3B] bg-[#5C1A2E]/50'
         }`}
       >
         <div className="flex items-center justify-center gap-3">
           <span
             className={`inline-block h-3.5 w-3.5 rounded-full transition-transform duration-100 ${
-              beatOn && listening ? 'scale-150 bg-rose-400' : listening ? 'bg-rose-500/40' : 'bg-slate-600'
+              beatOn && listening ? 'scale-150 bg-rose-400' : listening ? 'bg-rose-500/40' : 'bg-[#8B3A4A]'
             }`}
           />
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-wide text-[#D4A5B0]">
             {t(lang, 'Live tempo', 'Live tempo')}
           </span>
         </div>
@@ -355,24 +355,24 @@ export function LiveBpmPage({ lang }: Props) {
           <span className="text-6xl font-extrabold leading-none text-white md:text-7xl">
             {bpm != null ? bpm.toFixed(1) : '—'}
           </span>
-          <span className="pb-1 text-sm font-bold text-slate-400">BPM</span>
+          <span className="pb-1 text-sm font-bold text-[#D4A5B0]">BPM</span>
         </div>
-        <div className="mt-2 text-xs text-slate-300">{statusText}</div>
+        <div className="mt-2 text-xs text-[#E8C9D2]">{statusText}</div>
 
         {/* Microphone level */}
         <div className="mx-auto mt-4 flex max-w-sm items-center gap-2">
-          <span className="text-[11px] text-slate-500">{t(lang, 'Mic level', 'Mic level')}</span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+          <span className="text-[11px] text-[#B88A96]">{t(lang, 'Mic level', 'Mic level')}</span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#6B1F2A]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-[width] duration-150"
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-400 transition-[width] duration-150"
               style={{ width: `${Math.round(level * 100)}%` }}
             />
           </div>
         </div>
         {listening && bpm != null && (
-          <div className="mx-auto mt-3 h-1.5 max-w-sm overflow-hidden rounded-full bg-slate-800">
+          <div className="mx-auto mt-3 h-1.5 max-w-sm overflow-hidden rounded-full bg-[#6B1F2A]">
             <div
-              className="h-full rounded-full bg-indigo-400"
+              className="h-full rounded-full bg-amber-400"
               style={{ width: `${Math.round(Math.max(0, Math.min(1, confidence)) * 100)}%` }}
             />
           </div>
@@ -384,7 +384,7 @@ export function LiveBpmPage({ lang }: Props) {
             className={`inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition disabled:opacity-50 ${
               listening || starting
                 ? 'bg-rose-500 shadow-rose-500/20 hover:brightness-110'
-                : 'bg-gradient-to-r from-indigo-500 to-sky-500 shadow-indigo-500/20 hover:brightness-110'
+                : 'bg-gradient-to-r from-amber-500 to-rose-500 shadow-amber-500/20 hover:brightness-110'
             }`}
           >
             <Power className="h-4 w-4" />
@@ -395,7 +395,7 @@ export function LiveBpmPage({ lang }: Props) {
           <button
             onClick={clearCurve}
             disabled={curve.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B] disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" />
             {t(lang, 'Clear Curve', 'Curve saaf karo')}
@@ -403,12 +403,12 @@ export function LiveBpmPage({ lang }: Props) {
         </div>
 
         <div className="mx-auto mt-5 max-w-md text-left">
-          <div className="flex items-center justify-between text-xs text-slate-300">
+          <div className="flex items-center justify-between text-xs text-[#E8C9D2]">
             <span className="font-semibold">
               {t(lang, 'Target tempo', 'Target tempo')}:{' '}
-              <span className="text-indigo-300">{targetBpm} BPM</span>
+              <span className="text-amber-300">{targetBpm} BPM</span>
             </span>
-            <span className="text-[11px] text-slate-500">60–200 BPM</span>
+            <span className="text-[11px] text-[#B88A96]">60–200 BPM</span>
           </div>
           <input
             type="range"
@@ -417,9 +417,9 @@ export function LiveBpmPage({ lang }: Props) {
             step={1}
             value={targetBpm}
             onChange={(e) => handleTargetChange(Number(e.target.value))}
-            className="mt-2 w-full accent-indigo-400"
+            className="mt-2 w-full accent-rose-400"
           />
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-[11px] text-[#B88A96]">
             {t(
               lang,
               'If the app shows half or double speed (e.g. 70 instead of 140), move this slider near the real tempo.',
@@ -436,18 +436,18 @@ export function LiveBpmPage({ lang }: Props) {
       )}
 
       {/* Tempo curve */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
+      <div className="rounded-2xl border border-[#7B2D3B] bg-[#5C1A2E]/50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-            <Activity className="h-4 w-4 text-indigo-300" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#F5E6EA]">
+            <Activity className="h-4 w-4 text-amber-300" />
             {t(lang, 'Tempo curve', 'Tempo curve')}
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-[#D4A5B0]">
             <span>{t(lang, 'Zoom', 'Zoom')}</span>
             <select
               value={zoomMinutes}
               onChange={(e) => setZoomMinutes(Number(e.target.value))}
-              className="rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200"
+              className="rounded-md border border-[#8B3A4A] bg-[#6B1F2A] px-2 py-1 text-xs text-[#F5E6EA]"
             >
               {ZOOM_OPTIONS.map((m) => (
                 <option key={m} value={m}>
@@ -464,11 +464,11 @@ export function LiveBpmPage({ lang }: Props) {
               <svg
                 viewBox="0 0 640 180"
                 preserveAspectRatio="none"
-                className="h-40 w-full overflow-visible rounded-lg bg-slate-950/60"
+                className="h-40 w-full overflow-visible rounded-lg bg-[#3D1020]/60"
               >
-                <line x1="0" y1="45" x2="640" y2="45" stroke="#1e293b" strokeWidth="1" />
-                <line x1="0" y1="95" x2="640" y2="95" stroke="#1e293b" strokeWidth="1" />
-                <line x1="0" y1="145" x2="640" y2="145" stroke="#1e293b" strokeWidth="1" />
+                <line x1="0" y1="45" x2="640" y2="45" stroke="#7B2D3B" strokeWidth="1" />
+                <line x1="0" y1="95" x2="640" y2="95" stroke="#7B2D3B" strokeWidth="1" />
+                <line x1="0" y1="145" x2="640" y2="145" stroke="#7B2D3B" strokeWidth="1" />
                 <polyline
                   points={graph.points}
                   fill="none"
@@ -479,7 +479,7 @@ export function LiveBpmPage({ lang }: Props) {
                   vectorEffect="non-scaling-stroke"
                 />
               </svg>
-              <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+              <div className="mt-1 flex justify-between text-[11px] text-[#B88A96]">
                 <span>
                   {t(lang, 'Low', 'Kam')}: {graph.minBpm.toFixed(1)} BPM
                 </span>
@@ -489,7 +489,7 @@ export function LiveBpmPage({ lang }: Props) {
               </div>
             </>
           ) : (
-            <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-800 text-xs text-slate-500">
+            <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-[#7B2D3B] text-xs text-[#B88A96]">
               {t(
                 lang,
                 'Start listening. The tempo curve appears after a few seconds of beat.',
@@ -500,7 +500,7 @@ export function LiveBpmPage({ lang }: Props) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3 text-xs text-slate-400">
+      <div className="rounded-xl border border-[#7B2D3B] bg-[#5C1A2E]/40 p-3 text-xs text-[#D4A5B0]">
         {t(
           lang,
           'Tips: strong beats (drums, bass) give the best results. Soft music may need a clap on the beat or a closer microphone. You need internet only on the first load; after that the app works offline (microphone still needs browser permission).',

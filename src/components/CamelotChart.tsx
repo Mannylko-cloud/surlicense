@@ -73,11 +73,11 @@ export function CamelotChart({ highlight = [] }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">
-      <div className="mb-2 text-sm font-bold text-slate-100">Camelot Chart (1A – 12B)</div>
+    <div className="rounded-2xl border border-[#7B2D3B] bg-[#5C1A2E]/50 p-4">
+      <div className="mb-2 text-sm font-bold text-[#FDF2F8]">Camelot Chart (1A – 12B)</div>
       <div className="mx-auto w-full max-w-[420px]">
         <svg viewBox="0 0 420 420" className="h-auto w-full" role="img" aria-label="Camelot wheel key chart">
-          <circle cx={CX} cy={CY} r={R_OUTER} fill="#0f172a" stroke="#1e293b" strokeWidth="1" />
+          <circle cx={CX} cy={CY} r={R_OUTER} fill="#3D1020" stroke="#7B2D3B" strokeWidth="1" />
           {cells.map(({ info, side, angle }) => {
             const isFound = found.has(info.code);
             const a0 = angle - 15 + SECTOR_GAP;
@@ -86,8 +86,8 @@ export function CamelotChart({ highlight = [] }: Props) {
             const rOut = side === 'A' ? R_MID : R_OUTER;
             const midR = (rIn + rOut) / 2;
             const [tx, ty] = polar(midR, angle);
-            const fill = isFound ? '#065f46' : side === 'A' ? '#4c1d95' : '#0c4a6e';
-            const stroke = isFound ? '#34d399' : side === 'A' ? '#8b5cf6' : '#38bdf8';
+            const fill = isFound ? '#065f46' : side === 'A' ? '#7B2D3B' : '#92400E';
+            const stroke = isFound ? '#34d399' : side === 'A' ? '#FB7185' : '#FBBF24';
             return (
               <g key={info.code}>
                 <path d={sectorPath(rIn, rOut, a0, a1)} fill={fill} stroke={stroke} strokeWidth="1" fillOpacity="0.85" />
@@ -101,31 +101,31 @@ export function CamelotChart({ highlight = [] }: Props) {
                 >
                   {info.code}
                 </text>
-                <text x={tx} y={ty + 12} textAnchor="middle" fontSize="9.5" fill="#cbd5e1">
+                <text x={tx} y={ty + 12} textAnchor="middle" fontSize="9.5" fill="#E8C9D2">
                   {info.key}
                 </text>
               </g>
             );
           })}
-          <circle cx={CX} cy={CY} r={R_INNER} fill="#0b1220" stroke="#1e293b" strokeWidth="1" />
-          <text x={CX} y={CY - 10} textAnchor="middle" fontSize="15" fontWeight="800" fill="#e2e8f0">
+          <circle cx={CX} cy={CY} r={R_INNER} fill="#4A1525" stroke="#7B2D3B" strokeWidth="1" />
+          <text x={CX} y={CY - 10} textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDF2F8">
             Camelot
           </text>
-          <text x={CX} y={CY + 8} textAnchor="middle" fontSize="15" fontWeight="800" fill="#e2e8f0">
+          <text x={CX} y={CY + 8} textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDF2F8">
             Wheel
           </text>
-          <text x={CX} y={CY + 26} textAnchor="middle" fontSize="8.5" fill="#94a3b8">
+          <text x={CX} y={CY + 26} textAnchor="middle" fontSize="8.5" fill="#D4A5B0">
             A = Minor · B = Major
           </text>
         </svg>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-[#D4A5B0]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-violet-400 bg-violet-900" />
+          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-rose-400 bg-[#7B2D3B]" />
           A = Minor
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-sky-400 bg-sky-900" />
+          <span className="inline-block h-2.5 w-2.5 rounded-sm border border-amber-400 bg-[#92400E]" />
           B = Major
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -133,7 +133,7 @@ export function CamelotChart({ highlight = [] }: Props) {
           Found in your songs
         </span>
       </div>
-      <div className="mt-1 text-center text-[11px] text-slate-500">
+      <div className="mt-1 text-center text-[11px] text-[#B88A96]">
         Mix tip: same number, or one step left/right on the wheel, blends smoothly.
       </div>
     </div>

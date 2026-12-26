@@ -37,9 +37,9 @@ const SECTION_STYLE: Record<
   },
   ppl: {
     icon: CircleCheck,
-    iconBox: 'bg-sky-500/15 text-sky-300',
-    countChip: 'bg-sky-500/15 text-sky-300',
-    listBorder: 'border-l-sky-400/60',
+    iconBox: 'bg-rose-500/15 text-rose-300',
+    countChip: 'bg-rose-500/15 text-rose-300',
+    listBorder: 'border-l-rose-400/60',
     titleEn: 'PPL (Sound Recording Rights)',
     titleHi: 'PPL (Sound Recording Rights)',
     descEn: 'T-Series, Sony Music, Universal, Warner, Times Music, Speed Records',
@@ -67,9 +67,9 @@ const SECTION_STYLE: Record<
   },
   unknown: {
     icon: HelpCircle,
-    iconBox: 'bg-slate-500/15 text-slate-300',
-    countChip: 'bg-slate-500/15 text-slate-300',
-    listBorder: 'border-l-slate-400/50',
+    iconBox: 'bg-[#8B3A4A]/20 text-[#E8C9D2]',
+    countChip: 'bg-[#8B3A4A]/20 text-[#E8C9D2]',
+    listBorder: 'border-l-[#9B4A5A]/60',
     titleEn: 'Unknown / No Match',
     titleHi: 'Unknown / No Match',
     descEn: 'No label found — check manually or run online lookup',
@@ -117,7 +117,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
         <h1 className="text-2xl font-extrabold text-white md:text-3xl">
           {t(lang, 'Song Categories', 'Song Categories')}
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-[#D4A5B0]">
           {t(
             lang,
             'Every licence category has its own section. See at a glance which song belongs to which licence — Novex, PPL, Verify, Royalty-Free and Unknown.',
@@ -128,12 +128,12 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
 
       {/* Search */}
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B88A96]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t(lang, 'Search song, artist or label...', 'Gaana, artist ya label search karein...')}
-          className="w-full rounded-xl border border-slate-700 bg-slate-900/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+          className="w-full rounded-xl border border-[#8B3A4A] bg-[#5C1A2E]/70 py-2.5 pl-10 pr-4 text-sm text-white placeholder-[#B88A96] focus:border-amber-500 focus:outline-none"
         />
       </div>
 
@@ -147,14 +147,14 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
             <button
               key={cat}
               onClick={() => scrollToCategory(cat)}
-              className="rounded-2xl border border-slate-800 bg-gradient-to-b from-[#111827] to-[#0d1322] px-4 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-slate-600"
+              className="rounded-2xl border border-[#7B2D3B] bg-gradient-to-b from-[#6B1F2A] to-[#3D1020] px-4 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-[#9B4A5A]"
             >
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D4A5B0]">
                 <span className={`h-2 w-2 rounded-sm ${meta.dotClass}`} />
                 {t(lang, meta.shortEn, meta.shortHi)}
               </div>
               <div className="mt-1.5 text-2xl font-extrabold leading-none text-white">{count}</div>
-              <div className="mt-1.5 text-[11px] text-slate-500">
+              <div className="mt-1.5 text-[11px] text-[#B88A96]">
                 {t(lang, count === 1 ? 'song' : 'songs', `${count} gaane`)}
               </div>
               <div className={`mt-1 text-[10px] font-medium ${style.countChip} inline-block rounded-md px-1.5 py-0.5`}>
@@ -166,7 +166,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
       </div>
 
       {totalShown === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-[#7B2D3B] bg-[#5C1A2E]/60 p-8 text-center text-sm text-[#D4A5B0]">
           {t(lang, 'No song matches your search.', 'Aapke search se koi gaana match nahi hua.')}
         </div>
       )}
@@ -196,7 +196,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
                 <div className="text-base font-extrabold text-white md:text-lg">
                   {t(lang, style.titleEn, style.titleHi)}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-400">{t(lang, style.descEn, style.descHi)}</div>
+                <div className="mt-0.5 text-xs text-[#D4A5B0]">{t(lang, style.descEn, style.descHi)}</div>
               </div>
               <span
                 className={`ml-auto shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${style.countChip}`}
@@ -205,12 +205,12 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
               </span>
             </div>
 
-            <div className="mb-2 ml-[52px] font-mono text-[11px] text-slate-500">
+            <div className="mb-2 ml-[52px] font-mono text-[11px] text-[#B88A96]">
               Folder: /{folderNames[cat]}/
             </div>
 
             <div className="relative mb-2 ml-[52px] max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#B88A96]" />
               <input
                 value={catSearch[cat] || ''}
                 onChange={(e) => setCatSearch((prev) => ({ ...prev, [cat]: e.target.value }))}
@@ -219,15 +219,15 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
                   'Search in this category...',
                   'Is category me search karein...'
                 )}
-                className="w-full rounded-lg border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-3 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#8B3A4A]/80 bg-[#3D1020]/70 py-2 pl-9 pr-3 text-xs text-white placeholder-[#B88A96] focus:border-amber-500 focus:outline-none"
               />
             </div>
 
             <div
-              className={`overflow-hidden rounded-2xl border border-slate-800 border-l-[3px] bg-slate-900/50 ${style.listBorder}`}
+              className={`overflow-hidden rounded-2xl border border-[#7B2D3B] border-l-[3px] bg-[#5C1A2E]/50 ${style.listBorder}`}
             >
               {songs.length === 0 && (
-                <div className="px-4 py-5 text-sm text-slate-400">
+                <div className="px-4 py-5 text-sm text-[#D4A5B0]">
                   {sectionQuery
                     ? t(
                         lang,
@@ -244,17 +244,17 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
               {visibleSongs.map((song, idx) => (
                 <div
                   key={`${song.title}-${song.artist}-${idx}`}
-                  className="grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-1.5 border-t border-slate-800/70 px-4 py-3 text-sm first:border-t-0 md:grid-cols-[28px_1fr_170px_120px]"
+                  className="grid grid-cols-[26px_1fr] items-center gap-x-3 gap-y-1.5 border-t border-[#7B2D3B]/70 px-4 py-3 text-sm first:border-t-0 md:grid-cols-[28px_1fr_170px_120px]"
                 >
-                  <span className="text-xs tabular-nums text-slate-500">{idx + 1}</span>
+                  <span className="text-xs tabular-nums text-[#B88A96]">{idx + 1}</span>
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-slate-100">{song.title}</div>
-                    <div className="mt-0.5 truncate text-[11.5px] text-slate-500">
+                    <div className="truncate font-semibold text-[#FDF2F8]">{song.title}</div>
+                    <div className="mt-0.5 truncate text-[11.5px] text-[#B88A96]">
                       {[song.artist, song.album, song.year].filter(Boolean).join(' • ') || '—'}
                     </div>
                   </div>
                   <div className="col-start-2 md:col-start-auto">
-                    <span className="inline-block max-w-full truncate whitespace-nowrap rounded-lg border border-slate-700/70 bg-slate-800/60 px-2.5 py-1 text-[11.5px] font-medium text-slate-300">
+                    <span className="inline-block max-w-full truncate whitespace-nowrap rounded-lg border border-[#8B3A4A]/70 bg-[#6B1F2A]/60 px-2.5 py-1 text-[11.5px] font-medium text-[#E8C9D2]">
                       {song.label || 'No label'}
                     </span>
                   </div>
@@ -267,7 +267,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
               {!showAll && songs.length > INITIAL_VISIBLE && (
                 <button
                   onClick={() => setExpanded((prev) => ({ ...prev, [cat]: true }))}
-                  className="flex w-full items-center justify-center gap-1.5 border-t border-slate-800/70 bg-slate-900/60 px-4 py-3 text-xs font-semibold text-indigo-300 hover:bg-slate-800/70"
+                  className="flex w-full items-center justify-center gap-1.5 border-t border-[#7B2D3B]/70 bg-[#5C1A2E]/60 px-4 py-3 text-xs font-semibold text-amber-300 hover:bg-[#6B1F2A]/70"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
                   {t(
@@ -282,7 +282,7 @@ export function SongCategoriesPage({ lang, folderNames }: Props) {
         );
       })}
 
-      <p className="border-t border-slate-800 pt-4 text-xs leading-relaxed text-slate-500">
+      <p className="border-t border-[#7B2D3B] pt-4 text-xs leading-relaxed text-[#B88A96]">
         {t(
           lang,
           'List is from the offline song library. Song counts change with the search box. Each section shows the folder name used by the sorter.',
