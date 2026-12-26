@@ -42,7 +42,7 @@ export function DashboardPage({
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-br from-[#161E36] via-[#11172A] to-[#0D1322] p-6 shadow-2xl md:p-8">
+      <section className="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-br from-[#6B1F2A] via-[#5C1A2E] to-[#3D1020] p-6 shadow-2xl md:p-8">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-amber-500/10 blur-3xl" />
 
