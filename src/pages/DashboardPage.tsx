@@ -12,6 +12,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { CategoryBadge } from '../components/CategoryBadge';
+import { DownloadSection } from '../components/DownloadSection';
 import { t } from '../i18n';
 import type { LabelEntry, Language, NavTab, ScanHistoryEntry, SorterMode } from '../types';
 
@@ -113,6 +114,8 @@ export function DashboardPage({
           )}
         </div>
       </section>
+
+      <DownloadSection onOpenInstall={onOpenInstall} />
 
       {/* Live Stats Grid */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">

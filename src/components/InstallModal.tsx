@@ -1,4 +1,5 @@
 import { Download, Laptop, Share, Smartphone, X } from 'lucide-react';
+import { ANDROID_APK_URL } from '../lib/downloads';
 import type { Language } from '../types';
 import { t } from '../i18n';
 
@@ -73,6 +74,17 @@ export function InstallModal({
                 'Tap the 3-dot menu (⋮) in the top-right corner → tap "Install app" or "Add to Home screen" → Confirm.',
                 'Browser ke upar right side 3 dots (⋮) dabayein → "Install app" ya "Add to Home screen" chunein → Install par click karein.'
               )}
+            </p>
+            <a
+              href={ANDROID_APK_URL}
+              download
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-110"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download Android APK
+            </a>
+            <p className="mt-1.5 text-[11px] text-[#D4A5B0]">
+              Test build. Allow installs from this source if your phone asks.
             </p>
           </div>
 

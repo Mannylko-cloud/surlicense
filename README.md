@@ -2,6 +2,14 @@
 
 A bilingual (**Hinglish / English**) **Progressive Web App (PWA)** installable on both **laptop and mobile**, built to help DJs, event planners, hotels, cafes, and wedding organizers understand **Novex**, **PPL India**, **IPRS**, and **Section 52(1)(za)** — and automatically separate songs into license folders inside **Google Drive** or **Local Folders**.
 
+## Download & Install
+
+- **Android:** [Download APK](https://github.com/Mannylko-cloud/surlicense/releases/download/android-latest/SurLicense-android.apk) — direct test build. Allow "install unknown apps" if your phone asks. Play Store release comes later.
+- **Windows:** Open the live app in Edge or Chrome, click the Install icon in the address bar, then click **Install**.
+- **Apple (iPhone / iPad):** Open the live app in Safari, tap **Share**, then **Add to Home Screen**. On Mac: Safari, then **File → Add to Dock**.
+
+Live app: https://mannylko-cloud.github.io/surlicense/
+
 ## Features
 
 - **Complete License Guide** (`Guide`): Accurate overview of Novex Communications, PPL India, IPRS, RMPL, side-by-side comparison table, interactive event/venue license checker, Section 52(1)(za) wedding exemption explainer + real-world venue note, Saregama catalog shift notice, FAQs, and official verification links.
