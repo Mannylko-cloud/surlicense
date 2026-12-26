@@ -1,14 +1,19 @@
 {
+  "id": "./",
   "name": "SurLicense — Novex & PPL Guide & Sorter",
   "short_name": "SurLicense",
-  "description": "Complete Novex & PPL India music license guide, searchable label database, and automatic Google Drive / local folder song sorter.",
+  "description": "English music licence guide, label database, song sorter and BPM tools for Novex, PPL and IPRS in India.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#4A1525",
   "theme_color": "#4A1525",
   "categories": ["music", "utilities", "productivity", "business"],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "icons": [
     {
       "src": "./icon.svg",
@@ -27,6 +32,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/home-wide.png",
+      "sizes": "1366x768",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Home screen with licence guide and sorter actions"
+    },
+    {
+      "src": "./screenshots/song-categories-wide.png",
+      "sizes": "1366x768",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Song categories overview"
+    },
+    {
+      "src": "./screenshots/home-narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Home screen on mobile"
     }
   ]
 }
