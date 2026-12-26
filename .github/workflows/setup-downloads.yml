@@ -141,29 +141,6 @@ jobs:
           s = s.replace(anchor, addition, 1)
           p.write_text(s)
 
-          p = Path('.github/workflows/android-apk.yml')
-          s = p.read_text()
-          old = '''      - name: Publish demo release
-                  env:
-                    GH_TOKEN: __TOK__
-                  run: |
-                    cp android/app/build/outputs/apk/debug/app-debug.apk SurLicense-demo.apk
-                    gh release delete apk-demo --yes --cleanup-tag || true
-                    gh release create apk-demo SurLicense-demo.apk --title "SurLicense Demo APK" --notes "Debug demo APK for testing. Not for Play Store." --latest=false'''
-          old = old.replace('__TOK__', '$' + '{{ github.token }}')
-          assert old in s, 'release block missing'
-          new = '''      - name: Publish Android download release
-                  env:
-                    GH_TOKEN: __TOK__
-                  run: |
-                    cp android/app/build/outputs/apk/debug/app-debug.apk SurLicense-android.apk
-                    gh release delete android-latest --yes --cleanup-tag || true
-                    gh release delete apk-demo --yes --cleanup-tag || true
-                    gh release create android-latest SurLicense-android.apk --title "SurLicense for Android" --notes "Direct APK download for testing. Allow install from unknown sources. Not on Play Store yet." --latest=false'''
-          new = new.replace('__TOK__', '$' + '{{ github.token }}')
-          s = s.replace(old, new, 1)
-          p.write_text(s)
-
           p = Path('README.md')
           s = p.read_text()
           anchor = '\n## Features\n'
