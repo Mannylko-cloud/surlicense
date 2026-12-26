@@ -255,7 +255,7 @@ export function DatabasePage({
               <p className="text-[11px] text-[#D4A5B0]">
                 {t(
                   lang,
-                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Punjabi, Marathi, Bhojpuri, Telugu, Tamil & Kannada party/wedding dance hits + Apple Music / iTunes India lookup!`,
+                  `Offline Song Library (${OFFLINE_LIBRARY_COUNT} songs, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Tollywood, Punjabi & international pop hits (2000-2026) + Apple Music / iTunes India lookup!`,
                   `Offline Song Library (${OFFLINE_LIBRARY_COUNT} gaane, ${OFFLINE_LIBRARY_YEAR_RANGE}) — Bollywood, Punjabi, Marathi, Bhojpuri, Telugu, Tamil aur Kannada ke party/wedding dance hits + Apple/iTunes India lookup!`
                 )}
               </p>
@@ -389,6 +389,22 @@ export function DatabasePage({
                   className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20"
                 >
                   Novex <ExternalLink className="h-3 w-3" />
+                </a>
+                <a
+                  href={`https://soundcloud.com/search?q=${encodeURIComponent(`${liveResult.lookup.trackName || liveQuery} ${liveResult.lookup.artistName || ''}`.trim())}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-orange-500/40 bg-orange-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-orange-200 hover:bg-orange-500/20"
+                >
+                  SoundCloud <ExternalLink className="h-3 w-3" />
+                </a>
+                <a
+                  href={`https://www.beatport.com/search?q=${encodeURIComponent(`${liveResult.lookup.trackName || liveQuery} ${liveResult.lookup.artistName || ''}`.trim())}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/20"
+                >
+                  Beatport <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
             )}

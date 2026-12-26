@@ -22,6 +22,20 @@ import { OFFLINE_LIBRARY_RAW_20 } from './offlineLibraryData20';
 import { OFFLINE_LIBRARY_RAW_21 } from './offlineLibraryData21';
 import { OFFLINE_LIBRARY_RAW_22 } from './offlineLibraryData22';
 import { OFFLINE_LIBRARY_RAW_23 } from './offlineLibraryData23';
+import { OFFLINE_LIBRARY_RAW_24 } from './offlineLibraryData24';
+import { OFFLINE_LIBRARY_RAW_25 } from './offlineLibraryData25';
+import { OFFLINE_LIBRARY_RAW_26 } from './offlineLibraryData26';
+import { OFFLINE_LIBRARY_RAW_27 } from './offlineLibraryData27';
+import { OFFLINE_LIBRARY_RAW_28 } from './offlineLibraryData28';
+import { OFFLINE_LIBRARY_RAW_29 } from './offlineLibraryData29';
+import { OFFLINE_LIBRARY_RAW_30 } from './offlineLibraryData30';
+import { OFFLINE_LIBRARY_RAW_31 } from './offlineLibraryData31';
+import { OFFLINE_LIBRARY_RAW_32 } from './offlineLibraryData32';
+import { OFFLINE_LIBRARY_RAW_33 } from './offlineLibraryData33';
+import { OFFLINE_LIBRARY_RAW_34 } from './offlineLibraryData34';
+import { OFFLINE_LIBRARY_RAW_35 } from './offlineLibraryData35';
+import { OFFLINE_LIBRARY_RAW_36 } from './offlineLibraryData36';
+import { OFFLINE_LIBRARY_RAW_37 } from './offlineLibraryData37';
 import { OFFLINE_LIBRARY_SAMPLE_RAW } from './offlineLibrarySample';
 
 export interface OfflineLibSong {
@@ -88,6 +102,20 @@ ${OFFLINE_LIBRARY_RAW_20}
 ${OFFLINE_LIBRARY_RAW_21}
 ${OFFLINE_LIBRARY_RAW_22}
 ${OFFLINE_LIBRARY_RAW_23}
+${OFFLINE_LIBRARY_RAW_24}
+${OFFLINE_LIBRARY_RAW_25}
+${OFFLINE_LIBRARY_RAW_26}
+${OFFLINE_LIBRARY_RAW_27}
+${OFFLINE_LIBRARY_RAW_28}
+${OFFLINE_LIBRARY_RAW_29}
+${OFFLINE_LIBRARY_RAW_30}
+${OFFLINE_LIBRARY_RAW_31}
+${OFFLINE_LIBRARY_RAW_32}
+${OFFLINE_LIBRARY_RAW_33}
+${OFFLINE_LIBRARY_RAW_34}
+${OFFLINE_LIBRARY_RAW_35}
+${OFFLINE_LIBRARY_RAW_36}
+${OFFLINE_LIBRARY_RAW_37}
 ${OFFLINE_LIBRARY_SAMPLE_RAW}`
 );
 
