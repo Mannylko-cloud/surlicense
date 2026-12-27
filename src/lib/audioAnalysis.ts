@@ -347,12 +347,20 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     acf[lag] = limit > 0 ? sum / limit : 0;
   }
 
-  // Interpolated autocorrelation so fractional beat periods (e.g. 140 BPM) are scored fairly.
+  // Smooth cubic interpolation of the autocorrelation. Straight-line interpolation
+  // bends the peak between two frames and shifts the tempo (e.g. 128 -> 128.1).
   const acfAt = (lag: number): number => {
     if (lag <= 0 || lag >= acfMax) return 0;
-    const i0 = Math.floor(lag);
-    const frac = lag - i0;
-    return acf[i0] * (1 - frac) + acf[Math.min(i0 + 1, acfMax)] * frac;
+    const i1 = Math.floor(lag);
+    const t = lag - i1;
+    const p0 = acf[Math.max(0, i1 - 1)];
+    const p1 = acf[i1];
+    const p2 = acf[Math.min(acfMax, i1 + 1)];
+    const p3 = acf[Math.min(acfMax, i1 + 2)];
+    const a3 = -0.5 * p0 + 1.5 * p1 - 1.5 * p2 + 0.5 * p3;
+    const a2 = p0 - 2.5 * p1 + 2 * p2 - 0.5 * p3;
+    const a1 = -0.5 * p0 + 0.5 * p2;
+    return ((a3 * t + a2) * t + a1) * t + p1;
   };
 
   const scoreAtBpm = (bpmCandidate: number): number => {
@@ -365,10 +373,11 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     return score * prior;
   };
 
+  const step = 0.05;
   const scoreValues: Array<{ bpm: number; score: number }> = [];
   let bestBpmRaw = 120;
   let bestScore = -1;
-  for (let bpmCandidate = 60; bpmCandidate <= 200.001; bpmCandidate += 0.1) {
+  for (let bpmCandidate = 60; bpmCandidate <= 200.001; bpmCandidate += step) {
     const score = scoreAtBpm(bpmCandidate);
     scoreValues.push({ bpm: bpmCandidate, score });
     if (score > bestScore) {
@@ -383,11 +392,21 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     if (item.score > secondScore) secondScore = item.score;
   }
 
-  // Fine refine around the winning tempo.
+  // Locate the true peak between two grid steps (parabolic interpolation).
   let refinedBpm = bestBpmRaw;
-  let refinedBest = bestScore;
-  for (let d = -0.1; d <= 0.1001; d += 0.01) {
-    const cand = bestBpmRaw + d;
+  if (bestBpmRaw > 60 + step && bestBpmRaw < 200 - step) {
+    const yPrev = scoreAtBpm(bestBpmRaw - step);
+    const yNext = scoreAtBpm(bestBpmRaw + step);
+    const denom = yPrev - 2 * bestScore + yNext;
+    if (Math.abs(denom) > 1e-12) {
+      const delta = (0.5 * (yPrev - yNext)) / denom;
+      if (Math.abs(delta) <= 1) refinedBpm = bestBpmRaw + delta * step;
+    }
+  }
+  // Short final search for a stable 0.01 BPM value.
+  let refinedBest = scoreAtBpm(refinedBpm);
+  for (let d = -0.05; d <= 0.0501; d += 0.01) {
+    const cand = refinedBpm + d;
     if (cand < 60 || cand > 200) continue;
     const s = scoreAtBpm(cand);
     if (s > refinedBest) {
@@ -397,6 +416,10 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
   }
 
   let bpm = Math.round(refinedBpm * 10) / 10;
+  // Most produced tracks sit on a whole tempo. Remove tiny measurement noise
+  // (e.g. 127.9 or 128.1 for a 128 BPM track) but keep real fractional tempos.
+  const wholeBpm = Math.round(bpm);
+  if (Math.abs(bpm - wholeBpm) <= 0.25) bpm = wholeBpm;
   if (!Number.isFinite(bpm) || bpm <= 0) bpm = 120;
 
   const ratio = refinedBest / Math.max(secondScore, 1e-9);
@@ -662,7 +685,21 @@ export async function renameLocalFile(
   return destHandle;
 }
 
-async function ensureDirWritePermission(dir: FileSystemDirectoryHandle): Promise<void> {
+/** Check the current write access of a folder without asking the user. */
+export async function hasDirWritePermission(dir: FileSystemDirectoryHandle): Promise<boolean> {
+  const permHandle = dir as unknown as {
+    queryPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
+  };
+  if (!permHandle.queryPermission) return true;
+  try {
+    return (await permHandle.queryPermission({ mode: 'readwrite' })) === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+/** Ask for write access so files can be renamed in the folder. Must run from a click. */
+export async function ensureDirWritePermission(dir: FileSystemDirectoryHandle): Promise<void> {
   const permHandle = dir as unknown as {
     queryPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;
     requestPermission?: (opts: { mode: 'readwrite' }) => Promise<PermissionState>;

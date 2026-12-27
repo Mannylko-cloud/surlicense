@@ -16,6 +16,8 @@ import { CamelotChart } from '../components/CamelotChart';
 import {
   analyzeAudioFile,
   buildRenamedFileName,
+  ensureDirWritePermission,
+  hasDirWritePermission,
   MUSIC_STYLES,
   musicStyleFolder,
   musicStyleLabel,
@@ -27,6 +29,12 @@ import {
   type MusicStyleId,
   type RenamePattern,
 } from '../lib/audioAnalysis';
+import {
+  pickAndroidFolder,
+  readAndroidFile,
+  renameAndroidFile,
+  supportsAndroidFolder,
+} from '../lib/androidFolder';
 import { isAudioFileName } from '../lib/audioTags';
 import { pickLocalDirectory, supportsDirectoryPicker } from '../lib/localDrive';
 import type { Language } from '../types';
@@ -34,7 +42,9 @@ import type { Language } from '../types';
 interface BpmTrack {
   id: string;
   fileName: string;
-  file: File;
+  file?: File;
+  nativeUri?: string;
+  nativeSize?: number;
   fileHandle?: FileSystemFileHandle;
   dirHandle?: FileSystemDirectoryHandle;
   status: 'queued' | 'analyzing' | 'done' | 'error';
@@ -43,6 +53,15 @@ interface BpmTrack {
   renamed?: boolean;
   styleMoved?: boolean;
   styleOverride?: MusicStyleId;
+}
+
+/** Get the audio file for analysis or playback (loaded from the Android folder when needed). */
+async function ensureTrackFile(tr: BpmTrack): Promise<File> {
+  if (tr.file) return tr.file;
+  if (tr.nativeUri) {
+    return readAndroidFile({ uri: tr.nativeUri, name: tr.fileName, size: tr.nativeSize ?? 0 });
+  }
+  throw new Error('File is not readable.');
 }
 
 interface Props {
@@ -134,6 +153,7 @@ export function BpmKeyPage({ lang }: Props) {
     }
   });
   const [organizing, setOrganizing] = useState(false);
+  const [pendingDir, setPendingDir] = useState<FileSystemDirectoryHandle | null>(null);
   const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern, styleFolder: autoStyleFolder });
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -147,6 +167,7 @@ export function BpmKeyPage({ lang }: Props) {
   const idCounter = useRef(0);
 
   const pickerSupported = supportsDirectoryPicker();
+  const androidFolderSupported = supportsAndroidFolder();
 
   useEffect(() => {
     return () => {
@@ -183,8 +204,22 @@ export function BpmKeyPage({ lang }: Props) {
   };
 
   const renameOne = async (tr: BpmTrack, pattern: RenamePattern): Promise<boolean> => {
-    if (!tr.dirHandle || !tr.fileHandle || !tr.result) return false;
+    if (!tr.result) return false;
     const newName = buildRenamedFileName(tr.fileName, tr.result.bpm, tr.result.camelot, pattern);
+    if (tr.nativeUri) {
+      if (newName === tr.fileName) {
+        setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+        return true;
+      }
+      const renamed = await renameAndroidFile(tr.nativeUri, newName);
+      setTracks((prev) =>
+        prev.map((x) =>
+          x.id === tr.id ? { ...x, fileName: renamed.name, nativeUri: renamed.uri, renamed: true } : x
+        )
+      );
+      return true;
+    }
+    if (!tr.dirHandle || !tr.fileHandle) return false;
     if (newName === tr.fileName) {
       setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
       return true;
@@ -206,6 +241,7 @@ export function BpmKeyPage({ lang }: Props) {
     let errors = 0;
     let renamedCount = 0;
     let renameFailed = 0;
+    let renameErrorDetail = '';
     let movedCount = 0;
     let styleMoveFailed = 0;
     for (let i = 0; i < list.length; i++) {
@@ -214,28 +250,48 @@ export function BpmKeyPage({ lang }: Props) {
       setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'analyzing' } : x)));
       await new Promise((r) => setTimeout(r, 20));
       try {
-        const result = await analyzeAudioFile(tr.file);
-        setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'done', result } : x)));
+        const file = await ensureTrackFile(tr);
+        const result = await analyzeAudioFile(file);
+        setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, status: 'done', result, file } : x)));
         const opts = renameOptsRef.current;
-        let current: BpmTrack = { ...tr, status: 'done', result };
-        if (opts.auto && current.dirHandle && current.fileHandle) {
+        let current: BpmTrack = { ...tr, file, status: 'done', result };
+        if (opts.auto && (current.nativeUri || (current.dirHandle && current.fileHandle))) {
           try {
             const newName = buildRenamedFileName(current.fileName, result.bpm, result.camelot, opts.pattern);
-            if (newName !== current.fileName) {
-              const newHandle = await renameLocalFile(current.dirHandle, current.fileHandle, newName);
-              current = { ...current, fileName: newHandle.name, fileHandle: newHandle, renamed: true };
-              setTracks((prev) =>
-                prev.map((x) =>
-                  x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
-                )
-              );
-            } else {
-              current = { ...current, renamed: true };
-              setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+            if (current.nativeUri) {
+              if (newName !== current.fileName) {
+                const renamed = await renameAndroidFile(current.nativeUri, newName);
+                current = { ...current, fileName: renamed.name, nativeUri: renamed.uri, renamed: true };
+                setTracks((prev) =>
+                  prev.map((x) =>
+                    x.id === tr.id ? { ...x, fileName: renamed.name, nativeUri: renamed.uri, renamed: true } : x
+                  )
+                );
+              } else {
+                current = { ...current, renamed: true };
+                setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+              }
+              renamedCount++;
+            } else if (current.dirHandle && current.fileHandle) {
+              if (newName !== current.fileName) {
+                const newHandle = await renameLocalFile(current.dirHandle, current.fileHandle, newName);
+                current = { ...current, fileName: newHandle.name, fileHandle: newHandle, renamed: true };
+                setTracks((prev) =>
+                  prev.map((x) =>
+                    x.id === tr.id ? { ...x, fileName: newHandle.name, fileHandle: newHandle, renamed: true } : x
+                  )
+                );
+              } else {
+                current = { ...current, renamed: true };
+                setTracks((prev) => prev.map((x) => (x.id === tr.id ? { ...x, renamed: true } : x)));
+              }
+              renamedCount++;
             }
-            renamedCount++;
-          } catch {
+          } catch (err) {
             renameFailed++;
+            if (!renameErrorDetail) {
+              renameErrorDetail = err instanceof Error && err.message ? err.message : '';
+            }
           }
         }
         if (opts.styleFolder && current.dirHandle && current.fileHandle) {
@@ -289,11 +345,12 @@ export function BpmKeyPage({ lang }: Props) {
       );
     }
     if (renameFailed > 0) {
+      const detail = renameErrorDetail ? ` (${renameErrorDetail})` : '';
       errorParts.push(
         t(
           lang,
-          `${renameFailed} file(s) could not be renamed. Check folder write permission and use the Rename button.`,
-          `${renameFailed} file rename nahi ho payi. Folder write permission check karein aur Rename button use karein.`
+          `${renameFailed} file(s) could not be renamed${detail}. Check folder write permission and use the Rename button.`,
+          `${renameFailed} file rename nahi ho payi${detail}. Folder write permission check karein aur Rename button use karein.`
         )
       );
     }
@@ -333,11 +390,49 @@ export function BpmKeyPage({ lang }: Props) {
     setErrorMsg('');
     setInfoMsg('');
     if (!pickerSupported) {
+      if (androidFolderSupported) {
+        // Android app: use the native folder plugin (system folder picker).
+        try {
+          const folder = await pickAndroidFolder();
+          if (!folder) return;
+          stopPlayback();
+          setPendingDir(null);
+          setFolderName(folder.folderName);
+          if (folder.files.length === 0) {
+            setTracks([]);
+            setInfoMsg('');
+            setErrorMsg(
+              t(
+                lang,
+                'No audio files found in this folder.',
+                'Is folder me koi audio file nahi mili.'
+              )
+            );
+            return;
+          }
+          const stamp = Date.now();
+          const fresh: BpmTrack[] = folder.files.map((f, i) => ({
+            id: `android-${stamp}-${i}-${f.name}`,
+            fileName: f.name,
+            nativeUri: f.uri,
+            nativeSize: f.size,
+            status: 'queued',
+          }));
+          setTracks(fresh);
+          setInfoMsg('');
+          await analyzeList(fresh);
+        } catch (err) {
+          if (err instanceof Error && /cancel/i.test(err.message)) return;
+          setInfoMsg('');
+          setErrorMsg(err instanceof Error ? err.message : 'Could not open the folder.');
+        }
+        return;
+      }
       setErrorMsg(
         t(
           lang,
-          'This browser cannot rename files in a folder. Use Chrome or Edge on desktop for folder rename.',
-          'Ye browser original folder me rename nahi kar sakta. Folder rename ke liye desktop Chrome ya Edge use karein.'
+          'This browser cannot rename files in a folder. Use Chrome or Edge on desktop, or the SurLicense Android app.',
+          'Ye browser original folder me rename nahi kar sakta. Folder rename ke liye desktop Chrome/Edge ya SurLicense Android app use karein.'
         )
       );
       return;
@@ -346,6 +441,7 @@ export function BpmKeyPage({ lang }: Props) {
       const dir = await pickLocalDirectory();
       if (!dir) return;
       stopPlayback();
+      setPendingDir(null);
       setInfoMsg(t(lang, 'Reading folder...', 'Folder padha ja raha hai...'));
       const found = await collectAudioFiles(dir);
       setFolderName(dir.name);
@@ -363,12 +459,48 @@ export function BpmKeyPage({ lang }: Props) {
       }
       setTracks(found);
       setInfoMsg('');
+      // The folder may be opened read-only. Ask for write access with a button click,
+      // because the browser only shows that prompt directly after a user click.
+      const writable = await hasDirWritePermission(dir);
+      if (!writable) {
+        setPendingDir(dir);
+        setInfoMsg(
+          t(
+            lang,
+            'Click "Allow Folder Access" so the app can rename files in this folder.',
+            'Files rename karne ki permission dene ke liye "Folder access allow karo" button dabayein.'
+          )
+        );
+        return;
+      }
       await analyzeList(found);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       setInfoMsg('');
       setErrorMsg(err instanceof Error ? err.message : 'Could not open the folder.');
     }
+  };
+
+  const grantFolderAccess = async () => {
+    if (!pendingDir) return;
+    setErrorMsg('');
+    setInfoMsg('');
+    try {
+      await ensureDirWritePermission(pendingDir);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : t(lang, 'Folder write permission was not granted.', 'Folder write permission nahi mili.')
+      );
+      return;
+    }
+    const dir = pendingDir;
+    setPendingDir(null);
+    const found = await collectAudioFiles(dir);
+    setFolderName(dir.name);
+    setTracks(found);
+    await analyzeList(found);
   };
 
   const addFiles = async (files: File[]) => {
@@ -436,7 +568,14 @@ export function BpmKeyPage({ lang }: Props) {
       return;
     }
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    const url = URL.createObjectURL(track.file);
+    let clip: File;
+    try {
+      clip = await ensureTrackFile(track);
+    } catch {
+      setErrorMsg(t(lang, 'Could not play this file.', 'Ye file play nahi ho payi.'));
+      return;
+    }
+    const url = URL.createObjectURL(clip);
     urlRef.current = url;
     audio.src = url;
     setActiveId(track.id);
@@ -457,8 +596,24 @@ export function BpmKeyPage({ lang }: Props) {
   };
 
   const renameTracks = async (list: BpmTrack[]) => {
-    const eligible = list.filter((x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed);
+    const eligible = list.filter(
+      (x) => x.status === 'done' && x.result && (x.nativeUri || (x.dirHandle && x.fileHandle)) && !x.renamed
+    );
     if (eligible.length === 0) return;
+    // Ask for folder write access first, while the click still counts as a user action.
+    const firstDir = eligible.find((x) => !x.nativeUri && x.dirHandle)?.dirHandle;
+    if (firstDir) {
+      try {
+        await ensureDirWritePermission(firstDir);
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error && err.message
+            ? err.message
+            : t(lang, 'Folder write permission was not granted.', 'Folder write permission nahi mili.')
+        );
+        return;
+      }
+    }
     const ok = window.confirm(
       t(
         lang,
@@ -472,6 +627,7 @@ export function BpmKeyPage({ lang }: Props) {
     setInfoMsg('');
     let success = 0;
     let failed = 0;
+    let firstError = '';
     for (let i = 0; i < eligible.length; i++) {
       const tr = eligible[i];
       setInfoMsg(
@@ -485,19 +641,21 @@ export function BpmKeyPage({ lang }: Props) {
         const ok = await renameOne(tr, renamePattern);
         if (ok) success++;
         else failed++;
-      } catch {
+      } catch (err) {
         failed++;
+        if (!firstError && err instanceof Error && err.message) firstError = err.message;
       }
       await new Promise((r) => setTimeout(r, 10));
     }
     setRenaming(false);
     setInfoMsg('');
     if (failed > 0) {
+      const detail = firstError ? ` (${firstError})` : '';
       setErrorMsg(
         t(
           lang,
-          `${success} file(s) renamed, ${failed} failed. Check folder write permission.`,
-          `${success} file rename hui, ${failed} fail hui. Folder write permission check karein.`
+          `${success} file(s) renamed, ${failed} failed${detail}. Check folder write permission.`,
+          `${success} file rename hui, ${failed} fail hui${detail}. Folder write permission check karein.`
         )
       );
     } else {
@@ -591,7 +749,7 @@ export function BpmKeyPage({ lang }: Props) {
     .filter((x) => x.status === 'done' && x.result)
     .map((x) => x.result!.camelot);
   const renameableCount = tracks.filter(
-    (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.renamed
+    (x) => x.status === 'done' && x.result && (x.nativeUri || (x.dirHandle && x.fileHandle)) && !x.renamed
   ).length;
   const styleOrganizeableCount = tracks.filter(
     (x) => x.status === 'done' && x.result && x.dirHandle && x.fileHandle && !x.styleMoved
@@ -645,6 +803,16 @@ export function BpmKeyPage({ lang }: Props) {
             className="hidden"
             onChange={handleFileInput}
           />
+          {pendingDir && (
+            <button
+              onClick={() => void grantFolderAccess()}
+              disabled={analyzing || renaming || organizing}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+            >
+              <FolderOpen className="h-4 w-4" />
+              {t(lang, 'Allow Folder Access', 'Folder access allow karo')}
+            </button>
+          )}
           {tracks.length > 0 && (
             <button
               onClick={() => void handleReanalyze()}
@@ -688,12 +856,12 @@ export function BpmKeyPage({ lang }: Props) {
             {t(lang, 'Folder:', 'Folder:')} <span className="font-semibold text-white">{folderName}</span>
           </div>
         )}
-        {!pickerSupported && (
+        {!pickerSupported && !androidFolderSupported && (
           <div className="mt-2 text-xs text-amber-300">
             {t(
               lang,
-              'Folder rename needs Chrome or Edge on desktop. File analysis and playback still work.',
-              'Folder rename ke liye desktop Chrome ya Edge chahiye. File analysis aur playback phir bhi kaam karega.'
+              'Folder rename needs Chrome or Edge on desktop, or the SurLicense Android app. File analysis and playback still work here.',
+              'Folder rename ke liye desktop Chrome/Edge ya SurLicense Android app chahiye. Yahan file analysis aur playback phir bhi kaam karega.'
             )}
           </div>
         )}
@@ -844,7 +1012,8 @@ export function BpmKeyPage({ lang }: Props) {
               {tracks.map((tr, i) => {
                 const result = tr.result;
                 const isActive = activeId === tr.id;
-                const canRename = tr.status === 'done' && result && tr.dirHandle && tr.fileHandle;
+                const canRename =
+                  tr.status === 'done' && result && Boolean(tr.nativeUri || (tr.dirHandle && tr.fileHandle));
                 const nextName =
                   result ? buildRenamedFileName(tr.fileName, result.bpm, result.camelot, renamePattern) : '';
                 return (
