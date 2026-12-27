@@ -53,6 +53,10 @@ jobs:
           EOF
           npx cap add android
           npx cap sync android
+      - name: Add native folder rename plugin
+        run: |
+          cp android-native/SurLicenseFolderPlugin.java android/app/src/main/java/com/surlicense/app/
+          cp android-native/MainActivity.java android/app/src/main/java/com/surlicense/app/
       - name: Set app version
         env:
           VERSION_NAME: ${{ github.event.inputs.versionName }}
