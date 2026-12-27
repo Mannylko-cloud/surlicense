@@ -192,7 +192,7 @@ export function LiveBpmPage({ lang }: Props) {
       const node = new AudioWorkletNode(ctx, ONSET_WORKLET_NAME);
       sourceRef.current = source;
       nodeRef.current = node;
-      const detector = new LiveBpmDetector(ctx.sampleRate / 512, 8);
+      const detector = new LiveBpmDetector(ctx.sampleRate / 512, 6);
       detector.setTargetBpm(targetBpmRef.current);
       detectorRef.current = detector;
       latestRef.current = { bpm: null, confidence: 0, stable: false, level: 0 };
@@ -398,7 +398,7 @@ export function LiveBpmPage({ lang }: Props) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#8B3A4A] bg-[#6B1F2A]/80 px-4 py-2.5 text-sm font-semibold text-[#F5E6EA] hover:bg-[#7B2D3B] disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" />
-            {t(lang, 'Clear Curve', 'Curve saaf karo')}
+            {t(lang, 'Clear Curve', 'Clear Curve')}
           </button>
         </div>
 
