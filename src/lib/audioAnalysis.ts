@@ -386,12 +386,6 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     }
   }
 
-  let secondScore = 0;
-  for (const item of scoreValues) {
-    if (Math.abs(item.bpm - bestBpmRaw) <= 4) continue;
-    if (item.score > secondScore) secondScore = item.score;
-  }
-
   // Locate the true peak between two grid steps (parabolic interpolation).
   let refinedBpm = bestBpmRaw;
   if (bestBpmRaw > 60 + step && bestBpmRaw < 200 - step) {
@@ -415,11 +409,49 @@ export function analyzeSamples(monoInput: Float32Array, inputRate: number): Core
     }
   }
 
+  // Prefer the faster pulse when the half-beat is also a real beat (e.g. 174 instead of
+  // 87). Slow songs (e.g. 75 BPM) fail this check because there is no beat at the double
+  // tempo, so they keep their real tempo.
+  if (refinedBpm < 110) {
+    const doubleBpm = refinedBpm * 2;
+    if (doubleBpm <= 200) {
+      const rawCorr = acfAt((60 * fps) / refinedBpm) / Math.max(acf[0], 1e-9);
+      const doubleCorr = acfAt((60 * fps) / doubleBpm) / Math.max(acf[0], 1e-9);
+      const doubleScore = scoreAtBpm(doubleBpm);
+      if (doubleCorr >= Math.max(0.12, 0.6 * rawCorr) && doubleScore >= 0.75 * refinedBest) {
+        // Refine the doubled tempo so the reported value stays accurate.
+        let bestDouble = doubleBpm;
+        let bestDoubleScore = doubleScore;
+        for (let d = -0.5; d <= 0.5001; d += 0.05) {
+          const cand = doubleBpm + d;
+          if (cand < 60 || cand > 200) continue;
+          const s = scoreAtBpm(cand);
+          if (s > bestDoubleScore) {
+            bestDoubleScore = s;
+            bestDouble = cand;
+          }
+        }
+        refinedBpm = bestDouble;
+        refinedBest = bestDoubleScore;
+      }
+    }
+  }
+
+  // The second-best tempo must be re-checked against the final tempo (excluding its
+  // half/double octaves) so confidence stays correct after a tempo fold.
+  let secondScore = 0;
+  for (const item of scoreValues) {
+    if (Math.abs(item.bpm - refinedBpm) <= 4) continue;
+    if (Math.abs(item.bpm - refinedBpm * 2) <= 4) continue;
+    if (Math.abs(item.bpm - refinedBpm * 0.5) <= 4) continue;
+    if (item.score > secondScore) secondScore = item.score;
+  }
+
   let bpm = Math.round(refinedBpm * 10) / 10;
   // Most produced tracks sit on a whole tempo. Remove tiny measurement noise
   // (e.g. 127.9 or 128.1 for a 128 BPM track) but keep real fractional tempos.
   const wholeBpm = Math.round(bpm);
-  if (Math.abs(bpm - wholeBpm) <= 0.25) bpm = wholeBpm;
+  if (Math.abs(bpm - wholeBpm) <= 0.35) bpm = wholeBpm;
   if (!Number.isFinite(bpm) || bpm <= 0) bpm = 120;
 
   const ratio = refinedBest / Math.max(secondScore, 1e-9);

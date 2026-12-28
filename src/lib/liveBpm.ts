@@ -273,7 +273,7 @@ export class LiveBpmDetector {
       if (doubleBpm <= LIVE_MAX_BPM) {
         const doubleCorr = acfAt((60 * fps) / doubleBpm);
         const doubleScore = scoreAtBpm(doubleBpm);
-        if (doubleCorr >= Math.max(0.12, 0.6 * rawCorr) && doubleScore >= 0.75 * bestScore) {
+        if (doubleCorr >= Math.max(0.2, 0.35 * rawCorr) && doubleScore >= 0.5 * bestScore) {
           bestBpm = doubleBpm;
           bestScore = doubleScore;
           rawCorr = doubleCorr;
@@ -349,7 +349,7 @@ export class LiveBpmDetector {
 
     const snapBpm = (value: number): number => {
       const nearest = Math.round(value);
-      if (Math.abs(value - nearest) <= 0.25) return nearest;
+      if (Math.abs(value - nearest) <= 0.35) if (Math.abs(value - nearest) <= 0.35) return nearest;
       return Math.round(value * 10) / 10;
     };
     this.lastEstimate = {
