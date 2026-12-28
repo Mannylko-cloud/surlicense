@@ -349,7 +349,7 @@ export class LiveBpmDetector {
 
     const snapBpm = (value: number): number => {
       const nearest = Math.round(value);
-      if (Math.abs(value - nearest) <= 0.35) if (Math.abs(value - nearest) <= 0.35) return nearest;
+      if (Math.abs(value - nearest) <= 0.35) return nearest;
       return Math.round(value * 10) / 10;
     };
     this.lastEstimate = {
