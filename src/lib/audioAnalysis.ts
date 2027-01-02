@@ -697,7 +697,9 @@ async function getUniqueNameInDir(
 
 /**
  * Rename a file inside its original folder (File System Access API).
- * The API has no native rename, so the file is copied to the new name and the old entry is removed.
+ * Uses the browser's in-place move() when available (Chrome 111+). Older browsers fall back
+ * to copying the file to the new name in the same folder and removing the old entry.
+ * The copy is removed again if the old entry cannot be deleted, so no duplicate is left.
  */
 export async function renameLocalFile(
   dir: FileSystemDirectoryHandle,
@@ -708,12 +710,30 @@ export async function renameLocalFile(
 
   await ensureDirWritePermission(dir);
 
+  const movable = fileHandle as FileSystemFileHandle & {
+    move?: (name: string) => Promise<void>;
+  };
+  if (typeof movable.move === 'function') {
+    await movable.move(newName);
+    return dir.getFileHandle(newName);
+  }
+
   const targetName = await getUniqueNameInDir(dir, newName, fileHandle.name);
   const file = await fileHandle.getFile();
   const destHandle = await dir.getFileHandle(targetName, { create: true });
   const writable = await destHandle.createWritable();
   await file.stream().pipeTo(writable);
-  await dir.removeEntry(fileHandle.name);
+  try {
+    await dir.removeEntry(fileHandle.name);
+  } catch (err) {
+    // Keep no duplicate: remove the new copy when the original is still in the folder.
+    try {
+      await dir.removeEntry(targetName);
+    } catch {
+      // Ignore cleanup errors.
+    }
+    throw err;
+  }
   return destHandle;
 }
 

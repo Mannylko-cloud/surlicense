@@ -222,15 +222,22 @@ public class SurLicenseFolderPlugin extends Plugin {
         }
     }
 
-    /** Fallback for folder providers that do not support rename: copy to a new name, then delete the old file. */
+    /**
+     * Fallback for folder providers that do not support rename: copy the file to the new name in
+     * the same parent folder, then delete the old file. The copy is removed again when the old
+     * file cannot be deleted, so no duplicate file is left in the folder.
+     */
     private Uri copyAndDelete(ContentResolver resolver, Uri source, String newName) throws Exception {
         if (treeUri == null) return null;
         String docId = DocumentsContract.getDocumentId(source);
         int slash = docId.lastIndexOf('/');
-        if (slash <= 0) return null;
-        String parentDocId = docId.substring(0, slash);
+        // Files directly inside the picked folder have no slash; their parent is the tree root.
+        String parentDocId = slash > 0 ? docId.substring(0, slash) : DocumentsContract.getTreeDocumentId(treeUri);
+        if (parentDocId == null || parentDocId.isEmpty()) return null;
         String mime = resolver.getType(source);
-        if (mime == null) mime = "application/octet-stream";
+        if (mime == null || DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+            mime = mimeForName(newName);
+        }
         Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId);
         Uri created = DocumentsContract.createDocument(resolver, parentUri, mime, newName);
         if (created == null) return null;
@@ -240,11 +247,32 @@ public class SurLicenseFolderPlugin extends Plugin {
             byte[] buffer = new byte[64 * 1024];
             int read;
             while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+        } catch (Exception copyError) {
+            try {
+                DocumentsContract.deleteDocument(resolver, created);
+            } catch (Exception ignored) {
+            }
+            throw copyError;
         }
         try {
             DocumentsContract.deleteDocument(resolver, source);
-        } catch (Exception ignored) {
+        } catch (Exception deleteError) {
+            // Keep no duplicate: remove the new copy when the old file is still in the folder.
+            try {
+                DocumentsContract.deleteDocument(resolver, created);
+            } catch (Exception ignored) {
+            }
+            return null;
         }
         return created;
+    }
+
+    private static String mimeForName(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".wav")) return "audio/wav";
+        if (lower.endsWith(".flac")) return "audio/flac";
+        if (lower.endsWith(".ogg") || lower.endsWith(".opus")) return "audio/ogg";
+        if (lower.endsWith(".m4a") || lower.endsWith(".aac")) return "audio/mp4";
+        return "audio/mpeg";
     }
 }

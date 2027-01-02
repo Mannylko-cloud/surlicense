@@ -145,16 +145,9 @@ export function BpmKeyPage({ lang }: Props) {
     }
     return 'original-key-tempo';
   });
-  const [autoStyleFolder, setAutoStyleFolder] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('surlicense_auto_style_folders') === 'on';
-    } catch {
-      return false;
-    }
-  });
   const [organizing, setOrganizing] = useState(false);
   const [pendingDir, setPendingDir] = useState<FileSystemDirectoryHandle | null>(null);
-  const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern, styleFolder: autoStyleFolder });
+  const renameOptsRef = useRef({ auto: autoRename, pattern: renamePattern });
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -176,15 +169,14 @@ export function BpmKeyPage({ lang }: Props) {
   }, []);
 
   useEffect(() => {
-    renameOptsRef.current = { auto: autoRename, pattern: renamePattern, styleFolder: autoStyleFolder };
+    renameOptsRef.current = { auto: autoRename, pattern: renamePattern };
     try {
       localStorage.setItem('surlicense_auto_rename', autoRename ? 'on' : 'off');
       localStorage.setItem('surlicense_rename_pattern', renamePattern);
-      localStorage.setItem('surlicense_auto_style_folders', autoStyleFolder ? 'on' : 'off');
     } catch {
       // Ignore storage errors.
     }
-  }, [autoRename, renamePattern, autoStyleFolder]);
+  }, [autoRename, renamePattern]);
 
   const stopPlayback = () => {
     const audio = audioRef.current;
@@ -242,8 +234,6 @@ export function BpmKeyPage({ lang }: Props) {
     let renamedCount = 0;
     let renameFailed = 0;
     let renameErrorDetail = '';
-    let movedCount = 0;
-    let styleMoveFailed = 0;
     for (let i = 0; i < list.length; i++) {
       const tr = list[i];
       setProgress({ done: i, total: list.length, current: tr.fileName });
@@ -294,32 +284,6 @@ export function BpmKeyPage({ lang }: Props) {
             }
           }
         }
-        if (opts.styleFolder && current.dirHandle && current.fileHandle) {
-          try {
-            const moved = await moveLocalFileToFolder(
-              current.dirHandle,
-              current.fileHandle,
-              musicStyleFolder(result.style),
-              current.fileName
-            );
-            setTracks((prev) =>
-              prev.map((x) =>
-                x.id === tr.id
-                  ? {
-                      ...x,
-                      fileName: moved.fileHandle.name,
-                      fileHandle: moved.fileHandle,
-                      dirHandle: moved.dirHandle,
-                      styleMoved: true,
-                    }
-                  : x
-              )
-            );
-            movedCount++;
-          } catch {
-            styleMoveFailed++;
-          }
-        }
       } catch (err) {
         errors++;
         setTracks((prev) =>
@@ -354,15 +318,6 @@ export function BpmKeyPage({ lang }: Props) {
         )
       );
     }
-    if (styleMoveFailed > 0) {
-      errorParts.push(
-        t(
-          lang,
-          `${styleMoveFailed} file(s) could not be moved into style folders. Check folder write permission and use the Save in Style Folders button.`,
-          `${styleMoveFailed} file style folder me nahi daali ja payi. Folder write permission check karein aur Style folders me save button use karein.`
-        )
-      );
-    }
     if (errorParts.length > 0) setErrorMsg(errorParts.join(' '));
     const infoParts: string[] = [];
     if (renamedCount > 0) {
@@ -371,15 +326,6 @@ export function BpmKeyPage({ lang }: Props) {
           lang,
           `${renamedCount} file(s) renamed in the original folder with key & BPM.`,
           `${renamedCount} file ka naam original folder me key & BPM ke saath apne aap badal gaya.`
-        )
-      );
-    }
-    if (movedCount > 0) {
-      infoParts.push(
-        t(
-          lang,
-          `${movedCount} file(s) moved into style folders.`,
-          `${movedCount} file style folders me daal di gayi.`
         )
       );
     }
@@ -929,41 +875,6 @@ export function BpmKeyPage({ lang }: Props) {
               'files are renamed in the same original folder.',
               'files usi original folder me rename hoti hain.'
             )}
-          </div>
-          <div className="mt-3 text-xs font-semibold text-[#F5E6EA]">
-            {t(
-              lang,
-              'Should the app save files in separate folders by style?',
-              'Kya app analysis ke baad files ko style ke hisaab se alag folders me save kare?'
-            )}
-          </div>
-          <div className="mt-2 flex flex-col gap-1.5 text-xs text-[#E8C9D2]">
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="radio"
-                name="auto-style-folder"
-                checked={!autoStyleFolder}
-                onChange={() => setAutoStyleFolder(false)}
-                disabled={analyzing || renaming || organizing}
-                className="accent-amber-500"
-              />
-              {t(lang, 'No, keep files in the same folder', 'Nahi, files usi folder me rahne do')}
-            </label>
-            <label className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="radio"
-                name="auto-style-folder"
-                checked={autoStyleFolder}
-                onChange={() => setAutoStyleFolder(true)}
-                disabled={analyzing || renaming || organizing}
-                className="accent-amber-500"
-              />
-              {t(
-                lang,
-                'Automatically save each file in a folder named after its style',
-                'Har file ko uske style ke naam ke folder me apne aap save karo'
-              )}
-            </label>
           </div>
           <div className="mt-2 text-[11px] text-[#B88A96]">
             {t(lang, 'Style folders:', 'Style folders:')}{' '}
