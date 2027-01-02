@@ -61,7 +61,7 @@ jobs:
           U5b/v3GHH+INWGP+I52hTrIR5wCf8EgL/ChNfX+pgYZRKDnN50H8UKidQ2V1QqfakkLDVquJ5K801tsB3BLxmeUIF1C6wN/c32gE
           7kZplEFc2KpV4U/wRIN85BHk09g2GER31ynO/bK392p/B3FuTUCVyrCDVn2kvbqH/Loq7z8UEQ2K/Kuwev/m/cXZ0YeLyz9fn1zo
           dk5oN3M05bZJ3cCwvTrsIb0XG/8FgjboKScrAAA=
-EOF
+          EOF
           tr -d '[:space:]' < /tmp/fix.b64 | base64 -d | gzip -d > /tmp/fix.patch
           git apply /tmp/fix.patch
           git config user.name "github-actions[bot]"
